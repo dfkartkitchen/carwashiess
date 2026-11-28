@@ -331,6 +331,9 @@ ${chapters}
     <a href="/ochrana-udaju/">Ochrana osobních údajů</a>
     <a href="/ochrana-udaju/#cookies">Cookies</a>${social}
   </nav>
+  <a class="credit" href="https://dfkstudio.cz" target="_blank" rel="noopener" title="DFK Studio – tvorba webů a audiovizuální tvorba">
+    <span>Web vytvořilo</span><img src="/img/dfk-studio-monogram.webp" alt="DFK Studio" width="240" height="99" loading="lazy">
+  </a>
 </footer>`;
   }
 
