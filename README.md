@@ -61,8 +61,8 @@ Web je na http://localhost:8080, administrace na http://localhost:8080/admin/. P
 - Výška úvodu `.hero` je 700vh, konec videa `VIDEO_END = 0.86` (v `src/template.html`).
 - Kapitoly: `CHAPTER_TIMES = [[0.04,0.22],[0.26,0.61],[0.64,0.80]]` v `src/render.js` (podíl délky videa, 0–1).
 - `video/hero-3/motion.json` je mapa pohybu: rychlé pasáže videa dostanou víc délky posunu (až 1,5×), klidné méně (nejméně 0,85×, aby závěr při rychlém posunu nepřeskakoval), takže obraz se při posouvání mění rovnoměrně. Vyrábí ji `tools/hero-frames.sh` spolu se snímky. Když chybí, animace běží rovnoměrně podle délky videa.
-- Sousední snímky se při posouvání prolínají (na počítači 50 kroků mezi snímky, na mobilu 10). Po zastavení posunu (100 ms bez pohybu) animace dojede na celý snímek a ostrý snímek pro tu pozici se rozbalí přednostně, takže obraz je do zhruba 0,3 s ostrý, nikdy ne prolnutí dvou snímků. Dojezd se počítá podle času, na 60 Hz i 120 Hz displejích je stejně rychlý.
-- Dvě vrstvy snímků: všech 181 snímků se po načtení jednou rozbalí v malém rozlišení (náhledy: mobil 360 px, počítač 480 px, asi 65–90 MB paměti), ostré snímky se rozbalují jen kolem aktuální pozice, při rychlém posunu až 16 dopředu. Při rychlém švihnutí se tak kreslí náhled místo starého snímku a po zastavení do zhruba 0,7 s doskočí ostrý.
+- Snímky se neprolínají: vždy se kreslí jeden celý ostrý snímek. Po zastavení posunu (100 ms bez pohybu) animace dojede na celý snímek a ostrý snímek pro tu pozici se rozbalí přednostně, takže obraz je do zhruba 0,3 s ostrý, nikdy ne prolnutí dvou snímků. Dojezd se počítá podle času, na 60 Hz i 120 Hz displejích je stejně rychlý.
+- Ostré snímky se rozbalují do zásoby dopředu (mobil 44, iPhone 32, počítač 24 snímků), nejdřív každý druhý, pak ty mezi nimi, a doplňují se i když se nescrolluje. Když ostrý snímek ještě není hotový, kreslí se nejbližší ostrý (počítač ±12, mobil ±5). Malé náhledy (360 px) se dělají jen na mobilu a kreslí se jen v nouzi.
 
 Výměna animace (video 24 fps, min. 1920 × 1080):
 
