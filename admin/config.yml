@@ -138,7 +138,7 @@ collections:
                   - { label: "Hlavní nadpis (zlatý)", name: headline, widget: object, summary: "{{fields.text}}", fields: *text }
                   - { label: "Úvodní text", name: intro, widget: object, summary: "{{fields.text}}", fields: *optpara }
                   - { label: "Druhý odstavec", name: intro_sub, widget: object, summary: "{{fields.text}}", fields: *optpara }
-                  - { label: "Výzva k posouvání", name: scroll_hint, widget: object, summary: "{{fields.text}}", fields: *opt }
+                  - { label: "Popisek pod ikonou se šipkou (ťuknutím se přehraje animace)", name: scroll_hint, widget: object, summary: "{{fields.text}}", fields: *opt }
                   - label: "Kapitoly mytí (max. 3, pořadí odpovídá videu, každá má stejně dlouhé okno)"
                     name: chapters
                     widget: list

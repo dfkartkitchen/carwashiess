@@ -95,13 +95,16 @@
     <div class="intro" id="intro">
       <h1>${tx(b.headline)}</h1>
       ${has(b.intro) ? `<p>${tx(b.intro)}</p>` : ''}${has(b.intro_sub) ? `\n      <p class="sub">${tx(b.intro_sub)}</p>` : ''}
-      ${has(b.scroll_hint) ? `<span class="scrollhint"><span></span>${tx(b.scroll_hint)}</span>` : ''}
     </div>
 ${chapters}
 
     <ol class="rail" id="rail" aria-hidden="true">${rail}
     </ol>
 
+    <button class="play-down" id="heroPlay" type="button" aria-label="Přehrát animaci mytí">
+      <span class="ring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${has(b.scroll_hint) ? `
+      <span class="lbl">${tx(b.scroll_hint)}</span>` : ''}
+    </button>
     <button class="skip" id="heroSkip" type="button" hidden>Přeskočit <span aria-hidden="true">↓</span></button>
     <div class="veil" id="veil"></div>
     <div class="finale" id="finale">

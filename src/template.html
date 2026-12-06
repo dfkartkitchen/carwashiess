@@ -105,6 +105,20 @@ html.playing,html.playing body{overflow:hidden;overscroll-behavior:none}
   font:500 13px/1 var(--body);letter-spacing:.08em;color:var(--wet);background:rgba(0,0,0,.45);border:1px solid rgba(238,245,244,.3);
   border-radius:999px;padding:10px 16px;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .skip:hover{border-color:var(--gold);color:var(--gold-l)}
+/* ikona se šipkou dole: ťuknutí přehraje celou animaci (na telefonu nejspolehlivější spuštění) */
+.play-down{all:unset;position:absolute;left:50%;bottom:calc(clamp(18px,3.5vh,34px) + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:4;
+  display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .4s}
+.play-down .ring{position:relative;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;color:var(--gold-l);
+  border:1.5px solid var(--gold);background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:nudge 2.2s ease-in-out infinite}
+.play-down .ring::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1px solid rgba(201,164,106,.45);animation:ping 2.2s ease-out infinite}
+.play-down svg{width:24px;height:24px}
+.play-down .lbl{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-l);text-shadow:0 1px 10px rgba(0,0,0,.8)}
+.play-down:hover .ring{background:var(--gold);color:#0B0B0A}
+.play-down:focus-visible .ring{outline:2px solid var(--gold-l);outline-offset:4px}
+.play-down.hint .ring{animation:nudge .5s ease-in-out 3}
+.play-down[hidden]{display:block;opacity:0;pointer-events:none}
+@keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+@media (max-width:860px){.stage .intro{bottom:calc(136px + env(safe-area-inset-bottom,0px))}}
 .skip[hidden]{display:none}
 .shade{position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 62%,rgba(0,0,0,.75) 100%)}
@@ -320,7 +334,8 @@ label small{color:#6F7C7D;font-size:12px;margin-left:4px}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .hero{height:100vh}
-  .chapter,.rail,.intro,.scrollhint{display:none}
+  .chapter,.rail,.intro,.play-down{display:none}
+  .play-down .ring,.play-down .ring::after{animation:none}
   .finale{opacity:1;transform:none;pointer-events:auto}
   .veil{opacity:1}
   .chapter,.finale{transition:none}
@@ -505,6 +520,7 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   const veil = document.getElementById('veil');
   const finale = document.getElementById('finale');
   const skip = document.getElementById('heroSkip');
+  const playBtn = document.getElementById('heroPlay');
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const portrait = matchMedia('(max-aspect-ratio: 1/1)');
@@ -538,17 +554,22 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   }
   function start(){
     if (state !== 'idle' || root.classList.contains('loading')) return;
-    state = 'playing'; root.classList.add('playing'); skip.hidden = false;
+    state = 'playing'; root.classList.add('playing'); skip.hidden = false; if (playBtn) playBtn.hidden = true;
     scrollTo(0, 0);
     try { v.currentTime = 0; } catch(e){}
     const pr = v.play();
     // prohlížeč přehrání odmítl (např. úsporný režim iPhonu): zkusí se znovu při dalším ťuknutí
-    if (pr && pr.catch) pr.catch(() => { refused = true; state = 'idle'; root.classList.remove('playing'); skip.hidden = true; ui(0); });
+    // prohlížeč přehrání odmítl (posun prstem není pro telefon „ťuknutí“): stránku odemknout, aby se nezasekla,
+    // a upozornit na ikonu se šipkou; ťuknutí na ni přehrání vždy povolí
+    if (pr && pr.catch) pr.catch(() => {
+      refused = true; state = 'idle'; root.classList.remove('playing'); skip.hidden = true; ui(0);
+      if (playBtn){ playBtn.hidden = false; playBtn.classList.remove('hint'); void playBtn.offsetWidth; playBtn.classList.add('hint'); }
+    });
     if (!raf) raf = requestAnimationFrame(loop);
   }
   function finish(){
     if (state === 'done') return;
-    state = 'done'; root.classList.remove('playing'); skip.hidden = true;
+    state = 'done'; root.classList.remove('playing'); skip.hidden = true; if (playBtn) playBtn.hidden = true;
     v.pause(); if (v.duration) v.currentTime = Math.max(0, v.duration - 0.05);
     ui(1);
   }
@@ -565,12 +586,11 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, {passive: true});
   addEventListener('touchmove', e => {
     if (state === 'playing'){ e.preventDefault(); return; }
-    if (state === 'idle' && atTop() && ty - e.touches[0].clientY > 6){ e.preventDefault(); start(); }
+    if (state === 'idle' && !refused && atTop() && ty - e.touches[0].clientY > 6){ e.preventDefault(); start(); }
   }, {passive: false});
   // ťuknutí je pro prohlížeč výslovná akce uživatele: tady projde přehrání, které předtím odmítl
-  const retry = () => { if (refused && state === 'idle' && atTop()){ refused = false; start(); } };
-  addEventListener('touchend', retry, {passive: true});
-  addEventListener('click', retry);
+  // ťuknutí na ikonu se šipkou: přehrát celou animaci (i po předchozím odmítnutí)
+  if (playBtn) playBtn.addEventListener('click', () => { if (state === 'idle'){ refused = false; start(); } });
   addEventListener('keydown', e => {
     const k = e.key, down = k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'End';
     if (state === 'playing' && (down || k === 'ArrowUp' || k === 'PageUp' || k === 'Home')){ e.preventDefault(); return; }
@@ -578,7 +598,8 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   });
   addEventListener('keydown', e => { if (state === 'playing' && e.key === 'Escape') finish(); });
   // posun jinak (posuvník, odkaz v menu): bez přehrávání rovnou závěr
-  addEventListener('scroll', () => { if (state === 'idle' && !atTop() && !root.classList.contains('loading')) finish(); }, {passive: true});
+  // (po odmítnutí přehrání zůstává úvod v počátečním stavu s ikonou, aby šlo po návratu nahoru ťuknout na šipku)
+  addEventListener('scroll', () => { if (state === 'idle' && !refused && !atTop() && !root.classList.contains('loading')) finish(); }, {passive: true});
 
   // bez přehrávání: omezený pohyb, náhled v administraci (rámeček), otevření stránky níž nebo s kotvou
   const inFrame = window !== window.top;
