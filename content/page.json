@@ -241,9 +241,9 @@
         }
       ],
       "button": {
-        "text": "Mám zájem o členství"
+        "text": "Rezervovat termín"
       },
-      "button_link": "#kontakt",
+      "button_link": "#rezervace",
       "foot": {
         "text": ""
       }
@@ -270,6 +270,12 @@
       },
       "link_text": {
         "text": "Otevřít rezervace v novém okně"
+      },
+      "chosen_label": {
+        "text": "Vybrané členství"
+      },
+      "edit_link": {
+        "text": "Změnit tarif"
       }
     },
     {
@@ -331,30 +337,27 @@
     {
       "type": "contact",
       "anchor": "kontakt",
-      "menu": "Poptávka",
+      "menu": "Kontakt",
       "eyebrow": {
-        "text": "Nezávazná poptávka"
+        "text": "Máte dotaz?"
       },
       "title": {
-        "text": "Váš rytmus péče začíná tady."
-      },
-      "chosen_label": {
-        "text": "Vybrané členství"
-      },
-      "edit_link": {
-        "text": "Upravit výběr"
+        "text": "Napište nám, ozveme se."
       },
       "message_placeholder": {
-        "text": "Co bychom měli vědět o vašem autě?"
+        "text": "Na co se chcete zeptat?"
       },
       "button": {
-        "text": "Nezávazně poptat péči"
+        "text": "Odeslat dotaz"
       },
       "form_note": {
-        "text": "Údaje použijeme jen k odpovědi na vaši poptávku."
+        "text": "Údaje použijeme jen k odpovědi na váš dotaz."
       },
-      "success": "Děkujeme, poptávku jsme přijali. Brzy se vám ozveme.",
-      "error": "Poptávku se nepodařilo odeslat. Zkuste to znovu, nebo zavolejte."
+      "success": "Děkujeme, dotaz jsme přijali. Brzy se vám ozveme.",
+      "error": "Dotaz se nepodařilo odeslat. Zkuste to znovu, nebo zavolejte.",
+      "lead": {
+        "text": "Víc aut, firemní vozy nebo zvláštní přání? Stačí jméno a telefon, zavoláme vám."
+      }
     }
   ]
 }

@@ -370,6 +370,12 @@ label small{color:#6F7C7D;font-size:12px;margin-left:4px}
 
 /* rezervace termínu (Reservio): kalendář se načte až po kliknutí */
 .booking{background:#000}
+.book-chosen{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 32px;margin:0 0 22px;padding:22px 26px;
+  border:1px solid var(--line-d);border-radius:16px;background:var(--panel)}
+.book-chosen h3{font-family:var(--display);font-stretch:112%;font-size:22px;font-weight:700;margin:0}
+.book-chosen p{margin:6px 0 0;color:var(--mist)}
+.book-chosen .edit-link{margin:0}
+.form-panel .lede{margin-top:18px}
 .book-panel{border:1px solid rgba(201,164,106,.3);border-top:2px solid var(--gold);border-radius:20px;background:var(--panel);overflow:hidden;min-height:260px;display:grid}
 .book-cover{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:clamp(36px,6vw,64px) 24px;text-align:center}
 .book-ic{width:34px;height:34px;color:var(--gold)}
@@ -709,7 +715,10 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let done = false;
   const enter = () => { if (done) return; done = true;
-    scrollTo(0,0);
+    // odkaz na sekci (např. /#rezervace): po ticketu rovnou na ni, jinak na začátek
+    const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target && target.id !== 'uvod') requestAnimationFrame(() => target.scrollIntoView({behavior: 'instant'}));
+    else scrollTo(0,0);
     if (!reduced && T.animate){
       // začít přesně z polohy, ve které se ticket právě vznáší (bez poskočení), pak jedna plynulá křivka:
       // otočení na zadní stranu a přiblížení zároveň, v druhé polovině se ticket rozplyne

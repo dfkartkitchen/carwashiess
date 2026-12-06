@@ -241,6 +241,8 @@ collections:
                   - { label: "Nadpis", name: title, widget: object, summary: "{{fields.text}}", fields: *text }
                   - { label: "Odstavec", name: lead, widget: object, summary: "{{fields.text}}", fields: *optpara }
                   - { label: "Adresa kalendáře Reservio", name: booking_url, widget: string, hint: "V Reserviu: Nastavení → Online rezervace → Získat rezervace → Získat iframe. Zkopírujte adresu z atributu src=\"…\" (začíná https://). Dokud je tu text v [hranatých závorkách], tlačítko je neaktivní." }
+                  - { label: "Štítek „Vybrané členství“ (souhrn tarifu z ceníku nad kalendářem)", name: chosen_label, widget: object, summary: "{{fields.text}}", fields: *opt }
+                  - { label: "Odkaz zpět do ceníku", name: edit_link, widget: object, summary: "{{fields.text}}", fields: *opt }
                   - { label: "Tlačítko", name: button, widget: object, summary: "{{fields.text}}", fields: *text }
                   - { label: "Poznámka pod tlačítkem", name: note, widget: object, summary: "{{fields.text}}", fields: *optpara }
                   - { label: "Odkaz na rezervace v novém okně", name: link_text, widget: object, summary: "{{fields.text}}", fields: *opt }
@@ -332,7 +334,7 @@ collections:
                       - { label: "Auto / role", name: role, widget: object, summary: "{{fields.text}}", fields: *opt }
                       - { label: "Fotka", name: photo, widget: image, required: false, choose_url: false }
 
-              - label: "Poptávka a kontakt"
+              - label: "Dotaz a kontakt (formulář)"
                 name: contact
                 widget: object
                 summary: "{{fields.title.text}}"
@@ -341,8 +343,7 @@ collections:
                   - *menu
                   - { label: "Štítek nad nadpisem", name: eyebrow, widget: object, summary: "{{fields.text}}", fields: *opt }
                   - { label: "Nadpis", name: title, widget: object, summary: "{{fields.text}}", fields: *text }
-                  - { label: "Štítek „Vybrané členství“", name: chosen_label, widget: object, summary: "{{fields.text}}", fields: *opt }
-                  - { label: "Odkaz „Upravit výběr“", name: edit_link, widget: object, summary: "{{fields.text}}", fields: *opt }
+                  - { label: "Odstavec", name: lead, widget: object, summary: "{{fields.text}}", fields: *optpara }
                   - { label: "Nápověda v poli Zpráva", name: message_placeholder, widget: object, summary: "{{fields.text}}", fields: *opt }
                   - { label: "Tlačítko odeslat", name: button, widget: object, summary: "{{fields.text}}", fields: *text }
                   - { label: "Text pod formulářem (odkaz na zásady se doplní sám)", name: form_note, widget: object, summary: "{{fields.text}}", fields: *opt }

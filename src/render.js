@@ -203,6 +203,18 @@ ${chapters}
   // rezervace termínu: kalendář Reservio (iframe) se načte až po kliknutí, do té doby žádná cizí doména
   R.booking = (b, ctx) => {
     const url = String(b.booking_url || '').trim(), ok = /^https:\/\/[^\s"<>]+$/.test(url);
+    // vybraný tarif z ceníku (mění se výběrem v ceníku, viz skript členství)
+    const m = ctx.blocks.find((x) => x.type === 'membership'), p = m && chosen(m);
+    const per = m ? plain(m.per_month) : '';
+    const sum = p ? `
+    <div class="book-chosen">
+      <div>
+        ${eyebrow(b.chosen_label)}
+        <h3 id="sum-title">${esc(planLabel(m, p))}</h3>
+        <p id="sum-price">${ty(p.price + ' Kč ' + per)}</p>
+      </div>
+      ${has(b.edit_link) ? `<a class="edit-link" href="#${esc(m.anchor || '')}">${tx(b.edit_link)} ${arr}</a>` : ''}
+    </div>` : '';
     return `<section class="block booking"${idAttr(b)}${ctx.pad}>
   <div class="wrap">
     <div class="sec-intro">
@@ -211,7 +223,7 @@ ${chapters}
         <h2 class="title">${tx(b.title)}</h2>
       </div>
       ${has(b.lead) ? `<p class="lede">${tx(b.lead)}</p>` : ''}
-    </div>
+    </div>${sum}
     <div class="book-panel" data-src="${ok ? esc(url) : ''}">
       <div class="book-cover">
         <svg class="book-ic" aria-hidden="true"><use href="#i-clock"/></svg>
@@ -248,20 +260,13 @@ ${chapters}
   R.contact = (b, ctx) => {
     const site = ctx.site;
     const tel = String(site.phone || '').replace(/[^\d+]/g, '');
-    const m = ctx.blocks.find((x) => x.type === 'membership'), p = m && chosen(m);
-    const per = m ? plain(m.per_month) : '';
     return `<section class="block"${idAttr(b)}${ctx.pad}>
   <div class="wrap">
     <div class="form-panel">
       <div>
         ${eyebrow(b.eyebrow)}
-        <h2 class="title">${tx(b.title)}</h2>${p ? `
-        <div class="chosen">
-          ${eyebrow(b.chosen_label)}
-          <h3 id="sum-title">${esc(planLabel(m, p))}</h3>
-          <p id="sum-price">${ty(p.price + ' Kč ' + per)}</p>
-          ${has(b.edit_link) ? `<a class="edit-link" href="#${esc(m.anchor || '')}">${tx(b.edit_link)} ${arr}</a>` : ''}
-        </div>` : ''}
+        <h2 class="title">${tx(b.title)}</h2>${has(b.lead) ? `
+        <p class="lede">${tx(b.lead)}</p>` : ''}
         <dl class="facts">${site.phone ? `
           <div><dt>Telefon</dt><dd><a href="tel:${esc(tel)}">${esc(site.phone)}</a></dd></div>` : ''}${site.email ? `
           <div><dt>E-mail</dt><dd><a href="mailto:${esc(site.email)}">${esc(site.email)}</a></dd></div>` : ''}
@@ -273,7 +278,6 @@ ${chapters}
         <label>Jméno<input name="jmeno" type="text" placeholder="Vaše jméno" autocomplete="name" required></label>
         <label>Telefon<input name="telefon" type="tel" placeholder="+420" autocomplete="tel" required></label>
         <label>Zpráva <small>volitelné</small><textarea name="zprava" placeholder="${esc(plain(b.message_placeholder) || 'Co bychom měli vědět o vašem autě?')}"></textarea></label>
-        <input type="hidden" name="clenstvi" id="plan-field" value="${p ? esc(planLabel(m, p) + ' – ' + p.price + ' Kč ' + per) : ''}">
         <button class="btn btn--block" type="submit">${tx(b.button)} ${arr}</button>
         <p class="form-msg" role="status"></p>
         <p class="form-note">${has(b.form_note) ? tx(b.form_note) + ' ' : ''}Více v <a href="/ochrana-udaju/">Zásadách ochrany osobních údajů</a>.</p>
