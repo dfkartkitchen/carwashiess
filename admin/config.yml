@@ -157,7 +157,7 @@ collections:
                   - { label: "Tlačítko 2 – odkaz", name: cta_secondary_link, widget: string, default: "#sluzby" }
                   - { label: "Řádek pod tlačítky – vlevo", name: meta_left, widget: object, summary: "{{fields.text}}", fields: *opt }
                   - { label: "Řádek pod tlačítky – vpravo", name: meta_right, widget: object, summary: "{{fields.text}}", fields: *opt }
-                  - { label: "Video úvodu – počítač (MP4, 1920 px)", name: video, widget: file, choose_url: false, hint: "Video bez zvuku, asi 15 s. Připravuje se skriptem tools/hero-video.sh. Nové video vždy pod novým jménem (prohlížeče si videa ukládají na rok)." }
+                  - { label: "Video úvodu – počítač (MP4, 1920 px)", name: video, widget: file, choose_url: false, hint: "Video bez zvuku, asi 6 s. Připravuje se skriptem tools/hero-video.sh. Nové video vždy pod novým jménem (prohlížeče si videa ukládají na rok)." }
                   - { label: "Video úvodu – mobil (MP4, výřez 1080 px)", name: video_mobile, widget: file, required: false, choose_url: false }
                   - { label: "Úvodní snímek před načtením animace", name: poster, widget: image, choose_url: false }
                   - { label: "Popis úvodního snímku", name: poster_alt, widget: string, required: false }

@@ -56,7 +56,7 @@
   const has = (v) => plain(v).trim() !== '';
 
   // časování kapitol úvodu: podíl délky videa (0–1), začátek a konec každé kapitoly
-  // každá kapitola má stejně dlouhé okno (asi 3,3 s z 15 s videa), vždy u svého obsahu ve videu
+  // každá kapitola má stejně dlouhé okno (asi 1,3 s ze 6 s videa), vždy u svého obsahu ve videu
   const CHAPTER_TIMES = [[0.022, 0.244], [0.322, 0.544], [0.611, 0.833]];
 
   const ICONS = ['drops', 'spark', 'shield', 'clock', 'pin', 'check'];

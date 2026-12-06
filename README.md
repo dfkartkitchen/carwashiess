@@ -19,7 +19,7 @@ src/render.js      vykreslení bloků (sestavení i živý náhled), časování
 admin/             administrace (Decap CMS): config.yml = pole formulářů,
                    admin.js + admin.css = levá lišta a živý náhled, historie.html = návod na vrácení změn
 img/               obrázky, img/uploads/ = nahrané přes administraci
-video/hero-4/      video úvodu (počítač, mobil)
+video/hero-5/      video úvodu (počítač, mobil)
 video/sluzby/      video na pozadí sekce Služby (počítač a mobil)
 fonts/             písmo Archivo (self-hosted), volitelná písma pro administraci
 tools/             hero-video.sh – video úvodu z původního videa
@@ -55,10 +55,10 @@ Web je na http://localhost:8080, administrace na http://localhost:8080/admin/. P
 
 ## Video úvodu
 
-Úvod je video mytí, které se **při prvním posunu dolů přehraje celé samo** (asi 15 s). Stránka je mezitím zamčená, vpravo dole je tlačítko Přeskočit; po skončení se objeví závěr a stránka se scrolluje normálně.
+Úvod je video mytí, které se **při prvním posunu dolů nebo ťuknutí na ikonu se šipkou přehraje celé samo** (asi 6 s). Stránka je mezitím zamčená, vpravo dole je tlačítko Přeskočit; po skončení se objeví závěr a stránka se scrolluje normálně.
 
-- `video/hero-4/uvod-1920.mp4` (počítač) a `uvod-mobil-1080.mp4` (mobil, výřez `crop=1480:1080:220:0`), H.264 bez zvuku, 24 snímků/s. Teď vyrobené z 181 snímků s dopočítanými mezisnímky; po dodání původního videa je nahradit skriptem níže.
-- Kapitoly mají stejně dlouhá okna: `CHAPTER_TIMES = [[0.022,0.244],[0.322,0.544],[0.611,0.833]]` v `src/render.js` (podíl délky videa). Závěr se objevuje v posledních 6 % (`FINALE_AT` v `src/template.html`).
+- `video/hero-5/uvod-1920.mp4` (počítač) a `uvod-mobil-1080.mp4` (mobil, výřez `crop=1480:1080:220:0`), H.264 bez zvuku, 30 snímků/s, 6 s (181 snímků, 2,5× rychleji než původní video). Po dodání původního videa je nahradit skriptem níže (stejné zrychlení, `SPEED=2.5`).
+- Kapitoly mají stejně dlouhá okna (každá asi 1,3 s): `CHAPTER_TIMES = [[0.022,0.244],[0.322,0.544],[0.611,0.833]]` v `src/render.js` (podíl délky videa). Závěr se objevuje v posledních 6 % (`FINALE_AT` v `src/template.html`).
 - Bez přehrávání (rovnou závěr): omezený pohyb v systému, otevření stránky níž nebo s kotvou (např. /#kontakt), náhled v administraci.
 - Když prohlížeč automatické přehrání odmítne (úsporný režim iPhonu), zkusí se znovu při ťuknutí.
 
