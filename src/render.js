@@ -108,7 +108,7 @@ ${chapters}
     <button class="skip" id="heroSkip" type="button" hidden>Přeskočit <span aria-hidden="true">↓</span></button>
     <div class="veil" id="veil"></div>
     <div class="finale" id="finale">
-      <h2>${tx(b.finale_title)}${has(b.finale_gold) ? ` <span class="gold">${tx(b.finale_gold)}</span>` : ''}</h2>
+      <h2>${wrap(b.finale_title, ty(b.finale_title).split(/(?<=[.!?])\s+/).filter(Boolean).map((l) => `<span class="ln">${l}</span>`).join(''))}${has(b.finale_gold) ? `<span class="ln gold">${tx(b.finale_gold)}</span>` : ''}</h2>
       ${has(b.finale_text) ? `<p>${tx(b.finale_text)}</p>` : ''}
       <div class="actions">${has(b.cta_primary) ? `
         <a class="btn" href="${esc(b.cta_primary_link || '#kontakt')}">${tx(b.cta_primary)} ${arr}</a>` : ''}${has(b.cta_secondary) ? `
