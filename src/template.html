@@ -12,6 +12,9 @@
 <!-- dočasná adresa, po připojení domény změnit (viz README) -->
 <link rel="canonical" href="https://carwashiess.netlify.app/">
 <script>if(/(invite|recovery|confirmation)_token=/.test(location.hash))location.replace("/admin/"+location.hash);</script>
+<!-- výška obrazovky zafixovaná při načtení (mění se jen při změně šířky, tj. otočení): schovávání lišty
+     v prohlížeči nebo v aplikaci (Messenger, Instagram) pak neposouvá stránku -->
+<script>(function(){var w=0,d=document.documentElement;function f(){if(innerWidth!==w){w=innerWidth;d.style.setProperty('--vh',innerHeight/100+'px')}}f();addEventListener('resize',f)})()</script>
 <link href="/fonts/site.css" rel="stylesheet">
 <style>
 :root{
@@ -94,7 +97,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--wet);background:rgba(238,245,244,.06)}
 
 /* úvod: video mytí se při prvním posunu přehraje samo (stránka je mezitím zamčená), pak závěr */
-.hero{position:relative;height:100vh;height:100svh;background:var(--void)}
+.hero{position:relative;height:100vh;height:calc(var(--vh,1vh)*100);background:var(--void)}
 .stage{position:relative;height:100%;overflow:hidden;contain:strict}
 .stage .hero-video,.stage .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--void)}
 .stage .hero-video{opacity:0;transition:opacity .4s}
@@ -199,8 +202,10 @@ textarea{min-height:120px;resize:vertical}
 footer{padding:36px clamp(18px,4vw,48px) calc(36px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--steel);color:var(--mist);font-size:14px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 /* služby: video ve smyčce v pozadí, okna najíždějí při scrollu */
-.svc-scroll{position:relative;height:300vh;background:#000}
-.svc-stage{position:sticky;top:0;height:100svh;overflow:hidden;contain:strict}
+/* výška ze zafixované výšky obrazovky (--vh): se schováváním lišty (hlavně v prohlížeči uvnitř aplikací
+   jako Messenger) by se jinak měnila a celá stránka pod sekcí by poskakovala */
+.svc-scroll{position:relative;height:300vh;height:calc(var(--vh,1vh)*300);background:#000}
+.svc-stage{position:sticky;top:0;height:100vh;height:calc(var(--vh,1vh)*100);overflow:hidden;contain:strict}
 .svc-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
 .svc-shade{position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(0,0,0,.84) 0,rgba(0,0,0,.6) 40%,rgba(0,0,0,.38) 62%,rgba(0,0,0,.8) 100%)}
@@ -222,7 +227,7 @@ footer{padding:36px clamp(18px,4vw,48px) calc(36px + env(safe-area-inset-bottom,
 }
 @media (prefers-reduced-motion:reduce){
   .svc-scroll{height:auto}
-  .svc-stage{position:relative;height:auto;min-height:100svh;contain:none}
+  .svc-stage{position:relative;height:auto;min-height:calc(var(--vh,1vh)*100);contain:none}
   .svc-scroll .services{grid-template-columns:1fr;gap:16px}
   .svc-scroll .svc,.svc-scroll .svc + .svc{grid-area:auto;opacity:1;transform:none}
 }
@@ -342,7 +347,7 @@ label small{color:#6F7C7D;font-size:12px;margin-left:4px}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .hero{height:100vh}
+  .hero{height:100vh;height:calc(var(--vh,1vh)*100)}
   .chapter,.rail,.intro,.play-down{display:none}
   .play-down .ring,.play-down .ring::after{animation:none}
   .finale{opacity:1;transform:none;pointer-events:auto}
@@ -370,10 +375,10 @@ label small{color:#6F7C7D;font-size:12px;margin-left:4px}
 .book-ic{width:34px;height:34px;color:var(--gold)}
 .book-open[disabled]{opacity:.5;cursor:not-allowed}
 .book-note{margin:0;max-width:46ch;font-size:14px;color:var(--mist)}
-.book-panel iframe{display:block;width:100%;height:min(820px,88svh);border:0;background:#fff}
+.book-panel iframe{display:block;width:100%;height:min(820px,calc(var(--vh,1vh)*88));border:0;background:#fff}
 .book-alt{margin:16px 0 0;text-align:center;font-size:14px}
 .book-alt a{color:var(--gold-l);text-underline-offset:4px}
-@media (max-width:860px){.book-panel iframe{height:min(900px,86svh)}}
+@media (max-width:860px){.book-panel iframe{height:min(900px,calc(var(--vh,1vh)*86))}}
 
 /* typografie: bez osamocených slov na konci odstavce, vyvážené nadpisy, čitelné drobné texty */
 p,li,dd,blockquote{text-wrap:pretty}
@@ -649,6 +654,7 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   const v = sec.querySelector('.svc-bg');
   const cards = [...sec.querySelectorAll('.svc')];
   const lede = sec.querySelector('.svc-head .lede');
+  const stageEl = sec.querySelector('.svc-stage');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile = matchMedia('(max-width: 860px)');
   const START = 0.06, GAP = 0.24, RUN = 0.22;     // poslední okno dojede v 0,76, pak se pokračuje dál
@@ -675,7 +681,8 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   function tick(){
     raf = 0;
     const r = sec.getBoundingClientRect();
-    const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+    const vh = stageEl.clientHeight || innerHeight;   // pevná výška scény (--vh), ne měnící se výška okna
+    const p = Math.min(1, Math.max(0, -r.top / (r.height - vh)));
     const m = mobile.matches;
     const e0 = ease(Math.min(1, Math.max(0, (p - START) / RUN)));
     const lo = m ? +(1 - e0).toFixed(3) : 1;
