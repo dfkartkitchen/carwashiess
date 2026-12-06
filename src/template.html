@@ -47,12 +47,12 @@ html.loading,html.loading body{overflow:hidden}
   box-shadow:0 26px 70px rgba(0,0,0,.55),0 0 0 1px rgba(201,164,106,.18)}
 .ticket .front img{display:block;width:100%;height:100%;pointer-events:none}
 .ticket .back{background:#000;transform:rotateY(180deg)}
-.ticket .front::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-40%;width:30%;transform:skewX(-20deg);
+.ticket .front::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-40%;width:30%;transform:skewX(-20deg);will-change:transform;
   background:linear-gradient(90deg,transparent,rgba(255,236,196,.5),transparent);mix-blend-mode:overlay;
   animation:glint 4s ease-in-out 1s infinite}
 @keyframes ticket-in{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes ticket-float{0%,100%{transform:rotateX(0) rotateY(0) translateY(0)}50%{transform:rotateX(3deg) rotateY(-4deg) translateY(-6px)}}
-@keyframes glint{0%{left:-40%}25%,100%{left:120%}}
+@keyframes glint{0%{transform:translateX(0) skewX(-20deg)}25%,100%{transform:translateX(534%) skewX(-20deg)}}
 .tap{display:flex;align-items:center;gap:14px;font:500 13px/1 var(--body);letter-spacing:.32em;text-transform:uppercase;color:#E3C893;
   background:none;border:0;padding:8px;cursor:pointer;animation:tap-in .8s ease .9s both;transition:opacity .3s}
 .tap .dot{position:relative;width:10px;height:10px;border-radius:50%;background:#E3C893}
@@ -541,7 +541,7 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   const portrait = matchMedia('(max-aspect-ratio: 1/1)');
   const FINALE_AT = 0.94;                   // závěr se začne objevovat v posledních 6 % videa
   // idle = čeká na první posun, playing = přehrává se, done = přehráno (stránka se scrolluje normálně)
-  let state = 'idle', raf = 0, refused = false;
+  let state = 'idle', raf = 0, refused = false, blocking = false, guard = () => {};
 
   const pick = () => portrait.matches ? (v.dataset.mobile || v.dataset.desktop) : (v.dataset.desktop || v.dataset.mobile);
   v.src = pick();
@@ -569,7 +569,7 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   }
   function start(){
     if (state !== 'idle' || root.classList.contains('loading')) return;
-    state = 'playing'; root.classList.add('playing'); skip.hidden = false; if (playBtn) playBtn.hidden = true;
+    state = 'playing'; guard(true); root.classList.add('playing'); skip.hidden = false; if (playBtn) playBtn.hidden = true;
     scrollTo(0, 0);
     try { v.currentTime = 0; } catch(e){}
     const pr = v.play();
@@ -577,14 +577,14 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     // prohlížeč přehrání odmítl (posun prstem není pro telefon „ťuknutí“): stránku odemknout, aby se nezasekla,
     // a upozornit na ikonu se šipkou; ťuknutí na ni přehrání vždy povolí
     if (pr && pr.catch) pr.catch(() => {
-      refused = true; state = 'idle'; root.classList.remove('playing'); skip.hidden = true; ui(0);
+      refused = true; state = 'idle'; guard(false); root.classList.remove('playing'); skip.hidden = true; ui(0);
       if (playBtn){ playBtn.hidden = false; playBtn.classList.remove('hint'); void playBtn.offsetWidth; playBtn.classList.add('hint'); }
     });
     if (!raf) raf = requestAnimationFrame(loop);
   }
   function finish(){
     if (state === 'done') return;
-    state = 'done'; root.classList.remove('playing'); skip.hidden = true; if (playBtn) playBtn.hidden = true; upBtn.hidden = false;
+    state = 'done'; guard(false); root.classList.remove('playing'); skip.hidden = true; if (playBtn) playBtn.hidden = true; upBtn.hidden = false;
     // po dohrání zůstává video na posledním snímku samo; posunout jen při přeskočení
     v.pause(); if (!v.ended && v.duration) v.currentTime = Math.max(0, v.duration - 0.05);
     ui(1);
@@ -593,7 +593,7 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   skip.addEventListener('click', finish);
   // šipka nahoru: níž na stránce plynule nahoru, nahoře úvod zpět na začátek (šipkou dolů jde přehrát znovu)
   function reset(){
-    state = 'idle'; refused = false; v.pause(); try { v.currentTime = 0; } catch(e){}
+    state = 'idle'; refused = false; guard(true); v.pause(); try { v.currentTime = 0; } catch(e){}
     upBtn.hidden = true; if (playBtn) playBtn.hidden = false; last.clear(); ui(0);
   }
   upBtn.addEventListener('click', () => {
@@ -603,16 +603,24 @@ footer .credit:hover{opacity:1;color:var(--mist)}
 
   // první posun dolů na začátku stránky = spustit; během přehrávání se stránka nescrolluje
   const atTop = () => scrollY < 8;
-  addEventListener('wheel', e => {
+  const onWheel = e => {
     if (state === 'playing'){ e.preventDefault(); return; }
     if (state === 'idle' && atTop() && e.deltaY > 0){ e.preventDefault(); start(); }
-  }, {passive: false});
+  };
   let ty = 0;
   addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, {passive: true});
-  addEventListener('touchmove', e => {
+  const onTouchMove = e => {
     if (state === 'playing'){ e.preventDefault(); return; }
     if (state === 'idle' && !refused && atTop() && ty - e.touches[0].clientY > 6){ e.preventDefault(); start(); }
-  }, {passive: false});
+  };
+  // blokující posluchače (kvůli zamčení stránky) jen když jsou potřeba: čekání na spuštění a přehrávání.
+  // Jinak by prohlížeč při každém pohybu prstu čekal na skript a scroll by se pod prstem cukal.
+  const BLOCK = {passive: false};
+  guard = on => {
+    if (on === blocking) return; blocking = on;
+    if (on){ addEventListener('wheel', onWheel, BLOCK); addEventListener('touchmove', onTouchMove, BLOCK); }
+    else { removeEventListener('wheel', onWheel, BLOCK); removeEventListener('touchmove', onTouchMove, BLOCK); }
+  };
   // ťuknutí je pro prohlížeč výslovná akce uživatele: tady projde přehrání, které předtím odmítl
   // ťuknutí na ikonu se šipkou: přehrát celou animaci (i po předchozím odmítnutí)
   if (playBtn) playBtn.addEventListener('click', () => { if (state === 'idle'){ refused = false; start(); } });
@@ -632,7 +640,7 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     v.preload = 'metadata';
     v.addEventListener('loadedmetadata', () => { try { v.currentTime = Math.max(0, v.duration - 0.05); } catch(e){} }, {once: true});
     state = 'done'; ui(1); if (!inFrame) upBtn.hidden = false;
-  } else ui(0);
+  } else { guard(true); ui(0); }
 })();
 
 // služby: video hraje jen když je sekce vidět, okna najíždějí postupně
