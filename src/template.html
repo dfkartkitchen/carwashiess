@@ -93,14 +93,19 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .btn.ghost{background:transparent;color:var(--wet);box-shadow:inset 0 0 0 1px rgba(238,245,244,.35)}
 .btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--wet);background:rgba(238,245,244,.06)}
 
-/* hero se scroll animací */
-.hero{position:relative;height:700vh;background:var(--void)}
-.stage{position:sticky;top:0;height:100svh;overflow:hidden;contain:strict}
-.stage canvas,.stage .poster{position:absolute;inset:0;width:100%;height:100%}
-.stage .poster{object-fit:cover}
-.stage canvas{opacity:0;transition:opacity .4s}
-.stage.ready canvas{opacity:1}
-.stage.ready .poster{visibility:hidden}
+/* úvod: video mytí se při prvním posunu přehraje samo (stránka je mezitím zamčená), pak závěr */
+.hero{position:relative;height:100vh;height:100svh;background:var(--void)}
+.stage{position:relative;height:100%;overflow:hidden;contain:strict}
+.stage .hero-video,.stage .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--void)}
+.stage .hero-video{opacity:0;transition:opacity .4s}
+.stage.ready .hero-video{opacity:1}
+@media (max-aspect-ratio:1/1){.stage .hero-video,.stage .poster{object-fit:contain;object-position:50% 44%}}
+html.playing,html.playing body{overflow:hidden;overscroll-behavior:none}
+.skip{position:absolute;right:clamp(18px,4vw,48px);bottom:calc(clamp(18px,4vh,40px) + env(safe-area-inset-bottom,0px));z-index:5;
+  font:500 13px/1 var(--body);letter-spacing:.08em;color:var(--wet);background:rgba(0,0,0,.45);border:1px solid rgba(238,245,244,.3);
+  border-radius:999px;padding:10px 16px;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.skip:hover{border-color:var(--gold);color:var(--gold-l)}
+.skip[hidden]{display:none}
 .shade{position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 62%,rgba(0,0,0,.75) 100%)}
 
@@ -485,311 +490,103 @@ footer .credit:hover{opacity:1;color:var(--mist)}
 <!--@footer-->
 
 <script>
-// úvod se scroll animací: sekvence snímků (AVIF) na plátně
+// úvod: při prvním posunu dolů se video mytí přehraje celé (stránka je mezitím zamčená), pak závěr
 (() => {
   const hero = document.querySelector('.hero');
-  const canvas = document.getElementById('seq');
-  if (!hero || !canvas) return;
-  const VIDEO_END = 0.86;
-  const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;   // počítač s myší
-  const BEHIND = 4;                        // ostré snímky za aktuální pozicí
-  // zásoba ostrých snímků před aktuální pozicí: doplňuje se i když se nescrolluje, takže jedno švihnutí
-  // projede připravenými ostrými snímky (mobil 44 snímků ≈ 80 MB, počítač 24 ≈ 160 MB paměti)
-  const ahead = FINE ? 24 : (/AppleWebKit/.test(navigator.userAgent) && !/Chrome\/|Chromium|Edg\//.test(navigator.userAgent) ? 32 : 44);
-  const PARALLEL = 4;                      // souběžná stahování
-  const DECODERS = Math.min(3, Math.max(2, (navigator.hardwareConcurrency || 4) - 2));   // souběžná rozbalování
-  const DRAFTERS = 2;                      // souběžná rozbalování náhledů
-
+  const v = document.getElementById('heroVideo');
+  if (!hero || !v) return;
   const stage = document.getElementById('stage');
-  const ctx = canvas.getContext('2d', {alpha:false});
   const intro = document.getElementById('intro');
   const dim = document.getElementById('dim');
   const chapters = [...hero.querySelectorAll('.chapter')];
-  // podíl délky videa: začátek a konec každé kapitoly (CHAPTER_TIMES v src/render.js)
-  const VIDEO_TIMES = chapters.map(el => [+el.dataset.from, +el.dataset.to]);
-  let CHAPTER_TIMES = VIDEO_TIMES;   // přepočítané na podíl posunu (viz mapa pohybu níže)
-  const railBars = [...document.querySelectorAll('#rail li')].map(li => [li, li.querySelector('b')]);
+  const CH = chapters.map(el => [+el.dataset.from, +el.dataset.to]);   // CHAPTER_TIMES v src/render.js
+  const railBars = [...hero.querySelectorAll('#rail li')].map(li => [li, li.querySelector('b')]);
   const rail = document.getElementById('rail');
   const veil = document.getElementById('veil');
   const finale = document.getElementById('finale');
-  const top = document.querySelector('.top');
+  const skip = document.getElementById('heroSkip');
+  const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const mqPortrait = matchMedia('(max-aspect-ratio: 1/1)');
-  // bez prolínání sousedních snímků: vždy se kreslí jeden celý, ostrý snímek (prolnutí dělalo dvojitý obraz)
-  // Safari (a všechny prohlížeče na iOS): dekódování přes <img>.decode() běží mimo hlavní vlákno
-  const ua = navigator.userAgent;
-  const WEBKIT = /AppleWebKit/.test(ua) && !/Chrome\/|Chromium|Edg\//.test(ua);
+  const portrait = matchMedia('(max-aspect-ratio: 1/1)');
+  const FINALE_AT = 0.94;                   // závěr se začne objevovat v posledních 6 % videa
+  // idle = čeká na první posun, playing = přehrává se, done = přehráno (stránka se scrolluje normálně)
+  let state = 'idle', raf = 0, refused = false;
 
-  const N = +canvas.dataset.count;
-  // mapa pohybu (motion.json ze skriptu tools/hero-frames.sh): u[k] = podíl posunu, kdy je vidět snímek k.
-  // Rychlé pasáže videa dostanou víc posunu, klidné méně, takže skoky mezi snímky jsou rovnoměrné.
-  let U = null;
-  const frameAt = v => {                       // podíl posunu → pozice ve snímcích
-    if (!U) return v*(N-1);
-    let lo = 0, hi = N-1;
-    while (hi - lo > 1){ const m = (lo+hi) >> 1; if (U[m] <= v) lo = m; else hi = m; }
-    return lo + (U[hi] > U[lo] ? Math.min(1, (v - U[lo]) / (U[hi] - U[lo])) : 0);
-  };
-  const scrollAt = t => {                      // podíl videa → podíl posunu
-    if (!U) return t;
-    const f = t*(N-1), k = Math.min(N-2, Math.floor(f));
-    return U[k] + (U[k+1] - U[k]) * (f - k);
-  };
-  const keys = String(canvas.dataset.keys || '').split(',').map(Number);
-  // úsporné připojení: jen každý druhý snímek (polovina dat i dekódování)
-  const conn = navigator.connection || {};
-  const STEP = (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '')) ? 2 : 1;
-  const snap = i => Math.min(N-1, Math.round(i/STEP)*STEP);
+  const pick = () => portrait.matches ? (v.dataset.mobile || v.dataset.desktop) : (v.dataset.desktop || v.dataset.mobile);
+  v.src = pick();
+  v.addEventListener('loadeddata', () => stage.classList.add('ready'), {once: true});
+  portrait.addEventListener?.('change', () => { if (state === 'idle'){ v.src = pick(); } });
 
-  // dvě vrstvy: ostré snímky (bitmaps) jen v okně kolem aktuální pozice a malé náhledy (drafts) všech snímků.
-  // Při rychlém posunu se kreslí náhled místo starého snímku, takže obraz nestojí a nepřeskakuje.
-  const blobs = new Array(N), bitmaps = new Array(N), drafts = new Array(N);
-  const draftQ = []; let dgen = 0, drafting = 0;
-  const fetching = new Map(), decoding = new Set();
-  let decodeQueue = [];
-  let portrait = mqPortrait.matches;
-  let avif = true;                    // prohlížeče bez AVIF dostanou jen klíčové snímky ve WebP
-  let srcW = 0, srcH = 0;             // rozměr zdrojových snímků (z prvního snímku)
-  let drawW = 0, drawH = 0, drawX = 0, drawY = 0, gen = 0;
-
-  /* ---------- data ---------- */
-  const pad = i => String(i+1).padStart(3,'0');
-  const urlFor = i => canvas.dataset.src + (avif ? (portrait ? 'mobile/' : 'desktop/') + 'f_' + pad(i) + '.avif' : 'fallback/f_' + pad(i) + '.webp');
-  const has = i => avif || keys.includes(i);
-  function getBlob(i){
-    if (blobs[i]) return Promise.resolve(blobs[i]);
-    if (!has(i)) return Promise.reject(0);
-    if (fetching.has(i)) return fetching.get(i);
-    const pr = fetch(urlFor(i), {priority:'low'}).then(r => { if(!r.ok) throw 0; return r.blob(); })
-      .then(b => blobs[i] = b).finally(() => fetching.delete(i));
-    fetching.set(i, pr); return pr;
-  }
-  // pořadí: aktuální snímek, pak hrubé průchody 16, 8, 4, 2, 1 (s ohledem na STEP)
-  let preloadStarted = false;
-  function preload(start){
-    if (preloadStarted) return; preloadStarted = true;
-    const seen = new Set([start]), q = [start];
-    if (!avif) keys.forEach(k => { if(!seen.has(k)){ seen.add(k); q.push(k); } });
-    else for (const st of [16,8,4,2,1]) if (st >= STEP) for (let i=0;i<N;i+=st) if(!seen.has(i)){seen.add(i);q.push(i)}
-    const idle = window.requestIdleCallback || (f => setTimeout(f, 30));
-    const worker = async () => { while(q.length){ const i=q.shift(); try{ await getBlob(i); queueDraft(i); }catch(e){} await new Promise(r=>idle(r)); } };
-    for (let k=0;k<PARALLEL;k++) worker();
-  }
-
-  /* ---------- náhledy: každý snímek jednou v malém rozlišení (mobil 360 px, počítač 480 px) ---------- */
-  // náhledy jen na dotykových zařízeních; počítač dekóduje dost rychle a místo náhledu ukáže nejbližší ostrý snímek
-  function queueDraft(i){ if (avif && !FINE && !drafts[i]){ draftQ.push(i); pumpDrafts(); } }
-  function pumpDrafts(){
-    const idle = window.requestIdleCallback || (f => setTimeout(f, 30));
-    while (drafting < DRAFTERS && draftQ.length){
-      const i = draftQ.shift(), g = dgen;
-      if (drafts[i] || !blobs[i]) continue;
-      drafting++;
-      smallBitmap(blobs[i], portrait ? 360 : 480).then(bm => {
-        if (g !== dgen || drafts[i]) { bm.close(); return; }
-        drafts[i] = bm;
-        if (!bitmaps[Math.floor(cur)] && Math.abs(i - cur) < 2) { needDraw = true; kick(); }
-      }).catch(()=>{}).finally(() => { drafting--; idle(pumpDrafts); });
-    }
-  }
-  async function smallBitmap(blob, w){
-    if (WEBKIT){      // Safari neumí zmenšit při rozbalení: dekódovat na pozadí a zmenšit přes plátno
-      const url = URL.createObjectURL(blob), img = new Image();
-      img.src = url;
-      try {
-        await img.decode();
-        const c = document.createElement('canvas');
-        c.width = w; c.height = Math.round(img.naturalHeight * w / img.naturalWidth);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        return await createImageBitmap(c);
-      } finally { URL.revokeObjectURL(url); }
-    }
-    return createImageBitmap(blob, {resizeWidth: w, resizeQuality: 'low'});
-  }
-
-  /* ---------- rozbalování jen v okně kolem aktuálního snímku ---------- */
-  function requestWindow(c, dir){
-    const a = (dir>=0 ? ahead : BEHIND)*STEP, b = (dir>=0 ? BEHIND : ahead)*STEP;
-    const want = [];
-    if (!avif) want.push(...keys);
-    // nejdřív každý druhý snímek celého okna, potom ty mezi nimi: při rychlém posunu je ostrý snímek
-    // téměř vždy nejvýš o jeden vedle
-    else for (const odd of [0, 1]) for (let d=odd*STEP; d<=Math.max(a,b); d+=2*STEP){
-      if (d<=a && c+d<N) want.push(c+d);
-      if (d && d<=b && c-d>=0) want.push(c-d);
-    }
-    decodeQueue = want.filter(i => !bitmaps[i] && !decoding.has(i));
-    // uvolnit jen snímky mimo okno (za pozicí BEHIND+2, před ní ahead+2)
-    const lo = c - (dir>=0 ? BEHIND+2 : ahead+2)*STEP, hi = c + (dir>=0 ? ahead+2 : BEHIND+2)*STEP;
-    if (avif) for (let i=0;i<N;i++) if (bitmaps[i] && (i < lo || i > hi)){ bitmaps[i].close(); bitmaps[i]=null; }
-    pump();
-  }
-  function pump(){
-    while (decoding.size < DECODERS && decodeQueue.length){
-      const i = decodeQueue.shift(), g = gen;
-      decoding.add(i);
-      getBlob(i).then(b => bitmap(b)).then(bmp => {
-        if (g !== gen) { bmp.close(); return; }            // mezitím se změnila velikost
-        if (!srcW) { srcW = bmp.width; srcH = bmp.height; } // první snímek určí rozměr
-        bitmaps[i] = bmp; needDraw = true;
-      }).catch(()=>{}).finally(() => { decoding.delete(i); pump(); kick(); });
-    }
-  }
-  // snímek se rozbalí rovnou ve velikosti, ve které se kreslí: menší paměť, kreslení 1:1
-  let resizeOK = !WEBKIT;
-  async function bitmap(blob){
-    if (WEBKIT){
-      const url = URL.createObjectURL(blob), img = new Image();
-      img.src = url;
-      try { await img.decode(); return await createImageBitmap(img); }
-      finally { URL.revokeObjectURL(url); }
-    }
-    if (resizeOK && drawW && srcW){
-      try { return await createImageBitmap(blob, {resizeWidth: drawW, resizeHeight: drawH, resizeQuality:'medium'}); }
-      catch(e){ resizeOK = false; }
-    }
-    return createImageBitmap(blob);
-  }
-
-  /* ---------- velikost plátna: nikdy větší než zdrojový snímek a jen tam, kde je obraz ---------- */
-  function size(){
-    portrait = mqPortrait.matches;
-    const w = stage.clientWidth, h = stage.clientHeight;
-    const iw = srcW || (portrait ? 1080 : 1920), ih = srcH || (portrait ? 788 : 1080);
-    const css = portrait ? Math.min(w/iw, h/ih) : Math.max(w/iw, h/ih);       // měřítko v CSS px
-    const dpr = Math.min(devicePixelRatio || 1, 2, 1/css);                      // víc pixelů než má snímek nemá smysl
-    const W = Math.round(w*dpr), H = Math.round(h*dpr);
-    const dw = Math.round(iw*css*dpr), dh = Math.round(ih*css*dpr);
-    const dx = Math.round((W-dw)/2), dy = Math.round((H-dh)/2 - (portrait ? H*0.06 : 0));
-    // na výšku zabírá obraz jen část obrazovky: plátno má velikost obrazu, ne celé obrazovky
-    const cx = Math.max(0, dx), cy = Math.max(0, dy);
-    const cw = Math.min(W, dx+dw) - cx, ch = Math.min(H, dy+dh) - cy;
-    if (cw===canvas.width && ch===canvas.height && dw===drawW && dx-cx===drawX && dy-cy===drawY) return;
-    canvas.width = cw; canvas.height = ch;
-    Object.assign(canvas.style, {left: cx/dpr+'px', top: cy/dpr+'px', width: cw/dpr+'px', height: ch/dpr+'px'});
-    drawW = dw; drawH = dh;
-    drawX = dx - cx; drawY = dy - cy;
-    ctx.imageSmoothingQuality = 'medium';
-    // staré bitmapy mají jinou velikost: zahodit a rozbalit znovu
-    gen++; bitmaps.forEach((b,i)=>{ if(b){ b.close(); bitmaps[i]=null; } });
-    needDraw = true; lastKey = -1; lastIdx = -1;
-  }
-
-  /* ---------- kreslení ---------- */
-  const covers = () => drawX<=0 && drawY<=0 && drawX+drawW>=canvas.width && drawY+drawH>=canvas.height;
-  function put(bmp, alpha){
-    ctx.globalAlpha = alpha;
-    if (bmp.width===drawW && bmp.height===drawH) ctx.drawImage(bmp, drawX, drawY);   // bez škálování
-    else ctx.drawImage(bmp, drawX, drawY, drawW, drawH);
-  }
-  const NEAR = FINE ? 12 : 5;   // jak daleko hledat ostrý snímek, než se sáhne po rozmazaném náhledu
-  function nearFull(i){ for (let d=STEP; d<=NEAR*STEP; d+=STEP){ if (bitmaps[i-d]) return bitmaps[i-d]; if (bitmaps[i+d]) return bitmaps[i+d]; } return null; }
-  function nearest(i){ for(let d=0;d<N;d++){ if(bitmaps[i-d])return bitmaps[i-d]; if(bitmaps[i+d])return bitmaps[i+d]; } return null }
-
-  /* ---------- texty a průběh: zapisuje se jen při změně ---------- */
   const last = new Map();
   const set = (key, fn, val) => { if (last.get(key) !== val){ last.set(key, val); fn(val); } };
-  function ui(p){
-    const v = Math.min(1, p / VIDEO_END);
-    want = frameAt(v);
-    const io = Math.max(0, 1 - v/0.035);
+  function ui(t){
+    const io = state === 'idle' ? 1 : Math.max(0, 1 - t/0.025);
     if (intro) set('io', x => { intro.style.opacity = x; intro.style.visibility = x ? '' : 'hidden'; if (dim) dim.style.opacity = x; }, +io.toFixed(3));
-    if (intro && io) set('it', x => intro.style.transform = `translateY(${x}px)`, Math.round(-v*600));
-    chapters.forEach((el,k)=>{ const [a,b]=CHAPTER_TIMES[k]; set('c'+k, x => el.classList.toggle('on', x), v>=a && v<=b) });
-    railBars.forEach(([li,bar],k)=>{ if (!CHAPTER_TIMES[k]) return; const [a,b]=CHAPTER_TIMES[k];
-      set('r'+k, x => bar.style.transform = `scaleX(${x})`, +Math.min(1, Math.max(0,(v-a)/(b-a))).toFixed(2));
-      set('l'+k, x => li.classList.toggle('on', x), v>=a && v<=b+0.03); });
-    if (rail) set('rail', x => rail.style.opacity = x, (v<0.02 || p>VIDEO_END) ? 0 : 1);
-    const f = +Math.min(1, Math.max(0,(p-VIDEO_END)/(1-VIDEO_END)*1.6)).toFixed(3);
+    chapters.forEach((el,k) => { const [a,b] = CH[k]; set('c'+k, x => el.classList.toggle('on', x), state === 'playing' && t >= a && t <= b); });
+    railBars.forEach(([li,bar],k) => { if (!CH[k]) return; const [a,b] = CH[k];
+      set('r'+k, x => bar.style.transform = `scaleX(${x})`, +Math.min(1, Math.max(0, (t-a)/(b-a))).toFixed(2));
+      set('l'+k, x => li.classList.toggle('on', x), t >= a && t <= b + 0.03); });
+    if (rail) set('rail', x => rail.style.opacity = x, state === 'playing' && t > 0.01 && t < FINALE_AT ? 1 : 0);
+    const f = state === 'done' ? 1 : +Math.min(1, Math.max(0, (t - FINALE_AT) / (1 - FINALE_AT))).toFixed(3);
     set('f', x => { veil.style.opacity = x; finale.style.opacity = x; finale.style.transform = `translateY(${(1-x)*20}px)`; }, f);
-    set('fo', x => finale.classList.toggle('on', x), f>0.5);
+    set('fo', x => finale.classList.toggle('on', x), f > 0.5);
   }
-
-  /* ---------- smyčka běží jen když je co dělat ---------- */
-  let want=0, cur=0, lastKey=-1, lastIdx=-1, needDraw=true, raf=0, active=true, lastP=-1;
-  let lastT = 0, lastScroll = 0, idleTimer = 0;
-  const IDLE = 100;                     // ms bez posunu = zastaveno
-  const kick = () => { if (!raf && active) raf = requestAnimationFrame(tick); };
-  function tick(now){
-    raf = 0;
-    const r = hero.getBoundingClientRect();
-    const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
-    if (p !== lastP){ lastP = p; ui(p); }
-
-    // po zastavení dojet na celý snímek: bez prolnutí dvou snímků, obraz je ostrý
-    const idle = performance.now() - lastScroll > IDLE;
-    const target = idle ? Math.round(want/STEP)*STEP : want;
-    const d = target - cur;
-    // dojezd podle času, ne podle počtu snímků obrazovky (stejně rychlý na 60 i 120 Hz)
-    const dt = lastT ? Math.min(64, now - lastT) : 16.7; lastT = now;
-    const k = 1 - Math.pow(idle ? 0.6 : 0.8, dt/16.7);          // po zastavení rychlejší dojezd
-    cur = Math.abs(d) < (idle ? 0.05 : 0.01) ? target : cur + d*k;
-    const i = Math.min(N-1, Math.round(cur/STEP)*STEP);
-    const idx = idle ? target : snap(cur);   // po zastavení rozbalit přednostně cílový snímek
-    if (idx !== lastIdx){ requestWindow(idx, d>=0 ? 1 : -1); lastIdx = idx; }
-
-    const key = i;
-    if (needDraw || key !== lastKey){
-      // ostrý snímek; když ještě není rozbalený, nejbližší ostrý (počítač ±12, mobil ±5), náhled jen v nouzi
-      const a = bitmaps[i] || nearFull(i) || drafts[i] || nearest(i);
-      if (a){
-        if (!covers()){ ctx.globalAlpha=1; ctx.fillStyle='#000'; ctx.fillRect(0,0,canvas.width,canvas.height); }
-        put(a,1);
-        if (!stage.classList.contains('ready')) stage.classList.add('ready');
-        lastKey = key; needDraw = false;
-      }
-    }
-    if (cur !== target || needDraw) kick(); else lastT = 0;     // dojede-li animace, smyčka se zastaví
+  function loop(){
+    raf = 0; if (state !== 'playing') return;
+    ui(v.duration ? v.currentTime / v.duration : 0);
+    raf = requestAnimationFrame(loop);
   }
-
-  // mimo úvod: smyčka stojí a rozbalené snímky se uvolní (zabalené zůstanou pro návrat)
-  new IntersectionObserver(([e]) => {
-    active = e.isIntersecting;
-    if (active){ needDraw = true; lastIdx = -1; kick(); }
-    else { bitmaps.forEach((b,i)=>{ if(b){ b.close(); bitmaps[i]=null; } }); lastIdx = -1; }
-  }, {rootMargin:'50% 0px'}).observe(hero);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden){ needDraw = true; kick(); } });
-
-  addEventListener('scroll', () => {
-    lastScroll = performance.now(); kick();
-    // po zastavení ještě jeden průchod: dojet na celý snímek a rozbalit ho ostrý
-    clearTimeout(idleTimer); idleTimer = setTimeout(() => { lastIdx = -1; kick(); }, IDLE + 20);
-  }, {passive:true});
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { size(); kick(); }, 150); });
-  mqPortrait.addEventListener?.('change', () => {
-    blobs.fill(undefined); srcW = srcH = 0; preloadStarted = false;
-    dgen++; draftQ.length = 0; drafts.forEach((b,i) => { if (b){ b.close(); drafts[i] = null; } });
-    size(); preload(snap(cur)); kick();
-  });
-
   function start(){
-    if (!window.createImageBitmap) return;     // velmi staré prohlížeče: zůstane úvodní snímek
-    if (reduced){                     // bez animace: rovnou poslední stav
-      ui(1); size();
-      const k = avif ? N-1 : keys[keys.length-1];
-      getBlob(k).then(b=>createImageBitmap(b)).then(b=>{ ctx.fillStyle='#000'; ctx.fillRect(0,0,canvas.width,canvas.height);
-        ctx.drawImage(b,drawX,drawY,drawW,drawH); b.close(); stage.classList.add('ready'); }).catch(()=>{});
-      return;
-    }
-    size();
-    const sync = () => { const r = hero.getBoundingClientRect(); const p = Math.min(1, Math.max(0, -r.top/(r.height-innerHeight))); last.clear(); ui(p); };
-    sync(); cur = want;
-    fetch(canvas.dataset.src + 'motion.json').then(r => r.ok ? r.json() : null).then(m => {
-      if (!m || !Array.isArray(m.u) || m.u.length !== N) return;
-      U = m.u; CHAPTER_TIMES = VIDEO_TIMES.map(([a,b]) => [scrollAt(a), scrollAt(b)]);
-      sync(); cur = want; needDraw = true; kick();
-    }).catch(()=>{});
-    const first = avif ? snap(cur) : keys[0];
-    // první snímek hned, ostatní až když prohlížeč nemá co dělat
-    getBlob(first).catch(()=>{}).then(()=>{ kick(); preload(first); });
-    // po zjištění skutečného rozměru snímků přepočítat plátno
-    const fix = setInterval(() => { if (srcW){ clearInterval(fix); size(); kick(); } }, 100);
+    if (state !== 'idle' || root.classList.contains('loading')) return;
+    state = 'playing'; root.classList.add('playing'); skip.hidden = false;
+    scrollTo(0, 0);
+    try { v.currentTime = 0; } catch(e){}
+    const pr = v.play();
+    // prohlížeč přehrání odmítl (např. úsporný režim iPhonu): zkusí se znovu při dalším ťuknutí
+    if (pr && pr.catch) pr.catch(() => { refused = true; state = 'idle'; root.classList.remove('playing'); skip.hidden = true; ui(0); });
+    if (!raf) raf = requestAnimationFrame(loop);
   }
-  // podpora AVIF: malý testovací obrázek
-  const probe = new Image();
-  probe.onload = () => { avif = probe.width > 0; start(); };
-  probe.onerror = () => { avif = false; start(); };
-  probe.src = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAGAAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAAgAAAAIAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAIG1kYXQSAAoFGAA2BCAyDRgACiiihAAAsBNK214=';
+  function finish(){
+    if (state === 'done') return;
+    state = 'done'; root.classList.remove('playing'); skip.hidden = true;
+    v.pause(); if (v.duration) v.currentTime = Math.max(0, v.duration - 0.05);
+    ui(1);
+  }
+  v.addEventListener('ended', finish);
+  skip.addEventListener('click', finish);
+
+  // první posun dolů na začátku stránky = spustit; během přehrávání se stránka nescrolluje
+  const atTop = () => scrollY < 8;
+  addEventListener('wheel', e => {
+    if (state === 'playing'){ e.preventDefault(); return; }
+    if (state === 'idle' && atTop() && e.deltaY > 0){ e.preventDefault(); start(); }
+  }, {passive: false});
+  let ty = 0;
+  addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, {passive: true});
+  addEventListener('touchmove', e => {
+    if (state === 'playing'){ e.preventDefault(); return; }
+    if (state === 'idle' && atTop() && ty - e.touches[0].clientY > 6){ e.preventDefault(); start(); }
+  }, {passive: false});
+  // ťuknutí je pro prohlížeč výslovná akce uživatele: tady projde přehrání, které předtím odmítl
+  const retry = () => { if (refused && state === 'idle' && atTop()){ refused = false; start(); } };
+  addEventListener('touchend', retry, {passive: true});
+  addEventListener('click', retry);
+  addEventListener('keydown', e => {
+    const k = e.key, down = k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'End';
+    if (state === 'playing' && (down || k === 'ArrowUp' || k === 'PageUp' || k === 'Home')){ e.preventDefault(); return; }
+    if (state === 'idle' && atTop() && down && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){ e.preventDefault(); start(); }
+  });
+  addEventListener('keydown', e => { if (state === 'playing' && e.key === 'Escape') finish(); });
+  // posun jinak (posuvník, odkaz v menu): bez přehrávání rovnou závěr
+  addEventListener('scroll', () => { if (state === 'idle' && !atTop() && !root.classList.contains('loading')) finish(); }, {passive: true});
+
+  // bez přehrávání: omezený pohyb, náhled v administraci (rámeček), otevření stránky níž nebo s kotvou
+  const inFrame = window !== window.top;
+  if (reduced || inFrame || scrollY > 8 || (location.hash && location.hash !== '#uvod')){
+    v.preload = 'metadata';
+    v.addEventListener('loadedmetadata', () => { try { v.currentTime = Math.max(0, v.duration - 0.05); } catch(e){} }, {once: true});
+    state = 'done'; ui(1);
+  } else ui(0);
 })();
 
 // služby: video hraje jen když je sekce vidět, okna najíždějí postupně

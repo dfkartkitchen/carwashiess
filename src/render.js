@@ -56,7 +56,8 @@
   const has = (v) => plain(v).trim() !== '';
 
   // časování kapitol úvodu: podíl délky videa (0–1), začátek a konec každé kapitoly
-  const CHAPTER_TIMES = [[0.04, 0.22], [0.26, 0.61], [0.64, 0.80]];
+  // každá kapitola má stejně dlouhé okno (asi 3,3 s z 15 s videa), vždy u svého obsahu ve videu
+  const CHAPTER_TIMES = [[0.022, 0.244], [0.322, 0.544], [0.611, 0.833]];
 
   const ICONS = ['drops', 'spark', 'shield', 'clock', 'pin', 'check'];
   const icon = (name, cls) => `<svg class="${cls}" aria-hidden="true"><use href="#i-${ICONS.includes(name) ? name : 'check'}"/></svg>`;
@@ -86,7 +87,8 @@
     return `<section class="hero"${idAttr(b, 'uvod')} aria-label="Úvod">
   <div class="stage" id="stage">
     <img class="poster" src="${esc(b.poster)}" alt="${esc(b.poster_alt)}" fetchpriority="high">
-    <canvas id="seq" data-src="${esc(b.frames)}" data-count="${+b.frame_count || 181}" data-keys="${esc(b.frame_keys || '0,39,59,89,129,180')}" aria-hidden="true"></canvas>
+    <video class="hero-video" id="heroVideo" muted playsinline preload="auto" aria-hidden="true" tabindex="-1"
+      data-desktop="${esc(b.video)}" data-mobile="${esc(b.video_mobile)}"></video>
     <div class="shade"></div>
     <div class="dim" id="dim"></div>
 
@@ -100,6 +102,7 @@ ${chapters}
     <ol class="rail" id="rail" aria-hidden="true">${rail}
     </ol>
 
+    <button class="skip" id="heroSkip" type="button" hidden>Přeskočit <span aria-hidden="true">↓</span></button>
     <div class="veil" id="veil"></div>
     <div class="finale" id="finale">
       <h2>${tx(b.finale_title)}${has(b.finale_gold) ? ` <span class="gold">${tx(b.finale_gold)}</span>` : ''}</h2>

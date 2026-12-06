@@ -34,8 +34,8 @@ walk(page, 'page');
 walk(site, 'site');
 walk(legal, 'legal');
 
-// scroll animace: složka musí obsahovat všechny snímky pro počítač i mobil a záložní snímky
-for (const h of blocks.filter((b) => b.type === 'hero')) {
+// starší úvod ze snímků (pole frames): složka musí obsahovat všechny snímky; úvod s videem hlídá kontrola souborů výše
+for (const h of blocks.filter((b) => b.type === 'hero' && b.frames)) {
   const n = +h.frame_count || 181, dir = String(h.frames || '').replace(/^\//, '');
   const pad = (i) => String(i + 1).padStart(3, '0');
   const keys = String(h.frame_keys || '0,39,59,89,129,180').split(',').map(Number);

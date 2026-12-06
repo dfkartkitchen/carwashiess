@@ -129,7 +129,7 @@ collections:
             typeKey: type
             label_singular: "blok"
             types:
-              - label: "Úvod se scroll animací"
+              - label: "Úvod s videem mytí"
                 name: hero
                 widget: object
                 summary: "{{fields.headline.text}}"
@@ -139,7 +139,7 @@ collections:
                   - { label: "Úvodní text", name: intro, widget: object, summary: "{{fields.text}}", fields: *optpara }
                   - { label: "Druhý odstavec", name: intro_sub, widget: object, summary: "{{fields.text}}", fields: *optpara }
                   - { label: "Výzva k posouvání", name: scroll_hint, widget: object, summary: "{{fields.text}}", fields: *opt }
-                  - label: "Kapitoly mytí (max. 3, pořadí odpovídá videu)"
+                  - label: "Kapitoly mytí (max. 3, pořadí odpovídá videu, každá má stejně dlouhé okno)"
                     name: chapters
                     widget: list
                     max: 3
@@ -157,9 +157,8 @@ collections:
                   - { label: "Tlačítko 2 – odkaz", name: cta_secondary_link, widget: string, default: "#sluzby" }
                   - { label: "Řádek pod tlačítky – vlevo", name: meta_left, widget: object, summary: "{{fields.text}}", fields: *opt }
                   - { label: "Řádek pod tlačítky – vpravo", name: meta_right, widget: object, summary: "{{fields.text}}", fields: *opt }
-                  - { label: "Snímky animace (složka)", name: frames, widget: string, default: "/video/hero-3/", hint: "Snímky se připravují z videa skriptem tools/hero-frames.sh (viz README). Měňte jen při výměně animace, vždy na novou složku." }
-                  - { label: "Počet snímků", name: frame_count, widget: number, value_type: int, default: 181 }
-                  - { label: "Klíčové snímky pro staré prohlížeče (pořadí od 0)", name: frame_keys, widget: string, default: "0,39,59,89,129,180" }
+                  - { label: "Video úvodu – počítač (MP4, 1920 px)", name: video, widget: file, choose_url: false, hint: "Video bez zvuku, asi 15 s. Připravuje se skriptem tools/hero-video.sh. Nové video vždy pod novým jménem (prohlížeče si videa ukládají na rok)." }
+                  - { label: "Video úvodu – mobil (MP4, výřez 1080 px)", name: video_mobile, widget: file, required: false, choose_url: false }
                   - { label: "Úvodní snímek před načtením animace", name: poster, widget: image, choose_url: false }
                   - { label: "Popis úvodního snímku", name: poster_alt, widget: string, required: false }
 

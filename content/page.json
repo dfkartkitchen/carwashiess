@@ -67,9 +67,8 @@
       "meta_right": {
         "text": "Ručně. Pravidelně. U vás."
       },
-      "frames": "/video/hero-3/",
-      "frame_count": 181,
-      "frame_keys": "0,39,59,89,129,180",
+      "video": "/video/hero-4/uvod-1920.mp4",
+      "video_mobile": "/video/hero-4/uvod-mobil-1080.mp4",
       "poster": "/img/hero-poster-2-1920.webp",
       "poster_alt": "Bílé BMW řady 3 po ručním mytí v tmavém studiu"
     },
