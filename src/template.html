@@ -601,16 +601,17 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   let raf = 0, inView = false; const last = [];
 
   // video: zdroj až když se sekce blíží, přehrává jen ve výřezu
-  if (v) new IntersectionObserver(([e]) => {
-    if (e.isIntersecting && !v.getAttribute('src')){
-      const d = v.dataset;
-      const src = mobile.matches ? (d.mobile || d.desktop) : (d.desktop || d.mobile);   // mobil: výřez na výšku
-      if (src) v.src = src;
-    }
-  }, {rootMargin:'100% 0px'}).observe(sec);
+  const load = () => {
+    if (!v || v.getAttribute('src')) return;
+    const d = v.dataset;
+    const src = mobile.matches ? (d.mobile || d.desktop) : (d.desktop || d.mobile);   // mobil: výřez na výšku
+    if (src) v.src = src;
+  };
+  if (v) new IntersectionObserver(([e]) => { if (e.isIntersecting) load(); }, {rootMargin:'100% 0px'}).observe(sec);
   new IntersectionObserver(([e]) => {
     inView = e.isIntersecting;
-    if (v){ if (inView && !reduced) v.play().catch(()=>{}); else v.pause(); }
+    // zdroj nastavit i tady: při skoku (odkaz v menu) se oba hlídače spustí naráz a pořadí není jisté
+    if (v){ if (inView && !reduced){ load(); v.play().catch(()=>{}); } else v.pause(); }
     if (inView) kick();
   }).observe(sec);
   document.addEventListener('visibilitychange', () => { if (!v) return; if (document.hidden) v.pause(); else if (inView && !reduced) v.play().catch(()=>{}); });
