@@ -683,6 +683,17 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     if (state === 'playing' && !raf) raf = requestAnimationFrame(loop);
   }
   v.addEventListener('error', () => { broken = true; });
+  // první ťuknutí na stránce (ticket) video „odemkne“: telefony pak dovolí spustit ho i posunem prstu
+  let heroUnlocked = false;
+  const heroUnlock = () => {
+    if (heroUnlocked || state !== 'idle' || fb || broken) return;
+    heroUnlocked = true; ['touchend','click'].forEach(ev => removeEventListener(ev, heroUnlock, true));
+    const pr = v.play();
+    const back = () => { if (state === 'idle'){ v.pause(); try { v.currentTime = 0; } catch(e){} } };
+    if (pr && pr.then) pr.then(back, () => { heroUnlocked = false; ['touchend','click'].forEach(ev => addEventListener(ev, heroUnlock, {capture: true, passive: true})); });
+    else back();
+  };
+  ['touchend','click'].forEach(ev => addEventListener(ev, heroUnlock, {capture: true, passive: true}));
   const pick = () => portrait.matches ? (v.dataset.mobile || v.dataset.desktop) : (v.dataset.desktop || v.dataset.mobile);
   v.src = pick();
   v.addEventListener('loadeddata', () => stage.classList.add('ready'), {once: true});
@@ -862,14 +873,42 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     const src = mobile.matches ? (d.mobile || d.desktop) : (d.desktop || d.mobile);   // mobil: výřez na výšku
     if (src) v.src = src;
   };
-  if (v) new IntersectionObserver(([e]) => { if (e.isIntersecting) load(); }, {rootMargin:'100% 0px'}).observe(sec);
+  // Spouštění musí být spolehlivé i na telefonech, které video bez ťuknutí nepustí (úsporný režim iPhonu,
+  // prohlížeče v aplikacích): video se „odemkne“ při prvním ťuknutí na stránce (ticket), přehrávání se zkouší
+  // znovu, když se načte, a hlídač ho opakuje, dokud je sekce vidět a video stojí.
+  let unlocked = false, watch = 0;
+  const tryPlay = () => {
+    if (!v || reduced || !inView || document.hidden) return;
+    load(); v.muted = true;
+    const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});
+  };
+  const unlock = () => {
+    if (!v || unlocked || reduced) return;
+    load(); v.muted = true;
+    const pr = v.play();
+    const ok = () => { unlocked = true; if (!inView) v.pause(); off(); };
+    if (pr && pr.then) pr.then(ok, () => {}); else ok();
+  };
+  const GEST = ['touchend', 'click', 'keydown'];
+  const off = () => GEST.forEach(ev => removeEventListener(ev, unlock, true));
+  if (v) GEST.forEach(ev => addEventListener(ev, unlock, {capture: true, passive: true}));
+  if (v){
+    v.muted = true;
+    v.addEventListener('canplay', tryPlay);
+    v.addEventListener('loadeddata', tryPlay);
+    // načíst s předstihem (dvě výšky obrazovky), ať je video připravené, než se k němu dojede
+    new IntersectionObserver(([e]) => { if (e.isIntersecting) load(); }, {rootMargin:'200% 0px'}).observe(sec);
+  }
   new IntersectionObserver(([e]) => {
     inView = e.isIntersecting;
     // zdroj nastavit i tady: při skoku (odkaz v menu) se oba hlídače spustí naráz a pořadí není jisté
-    if (v){ if (inView && !reduced){ load(); v.play().catch(()=>{}); } else v.pause(); }
+    if (v){
+      if (inView && !reduced){ tryPlay(); if (!watch) watch = setInterval(() => { if (v.paused) tryPlay(); }, 1200); }
+      else { v.pause(); clearInterval(watch); watch = 0; }
+    }
     if (inView) kick();
   }).observe(sec);
-  document.addEventListener('visibilitychange', () => { if (!v) return; if (document.hidden) v.pause(); else if (inView && !reduced) v.play().catch(()=>{}); });
+  document.addEventListener('visibilitychange', () => { if (!v) return; if (document.hidden) v.pause(); else tryPlay(); });
 
   if (reduced) return;
   const ease = t => 1 - Math.pow(1 - t, 3);

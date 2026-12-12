@@ -123,7 +123,7 @@ ${chapters}
 
   R.services_video = (b) => `<section class="svc-scroll"${idAttr(b)} data-js>
   <div class="svc-stage">
-    <video class="svc-bg" muted loop playsinline preload="none"${b.poster ? ` poster="${esc(b.poster)}"` : ''}
+    <video class="svc-bg" muted loop playsinline webkit-playsinline x5-playsinline disablepictureinpicture disableremoteplayback preload="none"${b.poster ? ` poster="${esc(b.poster)}"` : ''}
       data-desktop="${esc(b.video)}" data-mobile="${esc(b.video_mobile)}" aria-hidden="true" tabindex="-1"></video>
     <div class="svc-shade"></div>
     <div class="svc-inner">
