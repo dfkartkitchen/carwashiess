@@ -308,12 +308,17 @@ footer{padding:36px clamp(18px,4vw,48px) calc(36px + env(safe-area-inset-bottom,
 .why-grid p{margin:0;color:#3C4B4D}
 
 .people-wrap{padding:clamp(18px,4vw,48px);background:#000}
-.people{position:relative;overflow:hidden;max-width:1276px;margin:0 auto;border-radius:22px;aspect-ratio:16/9;max-height:84svh;min-height:460px;display:flex;align-items:center;background:#0B0907}
+.people{position:relative;overflow:hidden;max-width:1276px;margin:0 auto;border-radius:22px;aspect-ratio:16/9;min-height:460px;display:flex;align-items:center;background:#0B0907}
 .people__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:78% 30%}
-.people::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.6) 0,rgba(0,0,0,.25) 40%,rgba(0,0,0,0) 52%)}
+.people::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.86) 0,rgba(0,0,0,.6) 36%,rgba(0,0,0,0) 58%)}
 .people__txt{position:relative;z-index:1;padding:clamp(28px,4vw,56px);width:min(48%,600px)}
 .people__txt .title{font-size:clamp(30px,3.6vw,54px)}
-.people__txt p{color:#D3DFE0;font-size:clamp(16px,1.25vw,19px);max-width:30ch}
+.people__txt p{color:#D3DFE0;font-size:clamp(15px,1.1vw,17px);max-width:44ch;margin:0 0 .9em;text-wrap:pretty;hyphens:manual}
+.people__txt .title{margin-bottom:clamp(16px,1.8vw,24px)}
+.people__txt p:first-of-type{color:var(--wet)}
+.people__area{display:flex;align-items:center;gap:10px;margin-top:clamp(16px,1.8vw,24px)!important;padding-top:clamp(14px,1.4vw,18px);border-top:1px solid rgba(201,164,106,.4);
+  color:var(--gold-l)!important;font-weight:600;font-size:clamp(14px,1vw,16px)!important}
+.people__area .ic{width:18px;height:18px;flex:none;color:var(--gold)}
 
 .form-panel{background:var(--panel);border:1px solid var(--line-d);border-radius:26px;padding:clamp(28px,5vw,56px);display:grid;grid-template-columns:1fr 1.3fr;gap:clamp(32px,5vw,56px)}
 .block .form-panel h2.title{font-size:clamp(30px,3.2vw,46px);max-width:none}
@@ -437,7 +442,12 @@ label small{font-size:13px}
 /* prvky, které se mění při posouvání úvodu, ve vlastní vrstvě (bez překreslování stránky) */
 .rail li i b,.chapter,.finale,.veil,.dim{will-change:transform,opacity}
 
-/* srovnání Car Washiess × samoobslužná myčka */
+/* srovnání Car Washiess × samoobslužná myčka: pokračování sekce Proč Car Washiess */
+.why:has(+ .compare){padding-bottom:0}
+.why + .compare{padding-top:clamp(56px,7vw,96px)!important}
+.vs-title{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:clamp(24px,3.5vw,52px);line-height:1.1;letter-spacing:-.01em;margin:0 0 clamp(24px,3vw,40px);white-space:nowrap}
+.vs-lead{margin:-12px 0 28px}
+@media (max-width:700px){.vs-title{white-space:normal;font-size:clamp(24px,7vw,34px)}}
 .vs{margin-top:clamp(8px,2vw,16px)}
 .vs-row{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.25fr) minmax(0,1fr);align-items:stretch}
 .vs-k{padding:20px 22px 20px 0;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mist);
@@ -476,8 +486,16 @@ label small{font-size:13px}
 }
 
 /* menu v hlavičce: tlačítko s ikonou, po kliknutí rozbalí seznam sekcí */
-.top > .btn{margin-left:auto}
-.menu{position:relative;margin-left:clamp(10px,1.6vw,18px)}
+.top{justify-content:flex-start}
+.top .menu{order:0;margin-left:0}
+.top > .btn{order:1;margin-left:clamp(10px,1.6vw,16px)}
+.top .brand{order:2;margin-left:auto}
+.menu{position:relative}
+.top .menu,.top > .btn,.top .brand{transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .7s ease}
+.top > .btn{transition-delay:.08s}
+html.loading .top .menu,html.loading .top > .btn{transform:translateX(calc(-100% - 60px));opacity:0}
+html.loading .top .brand{transform:translateX(calc(100% + 60px));opacity:0}
+@media (prefers-reduced-motion:reduce){.top .menu,.top > .btn,.top .brand{transition:none}}
 .menu-btn{all:unset;display:inline-flex;align-items:center;gap:9px;cursor:pointer;padding:11px 16px;border-radius:999px;
   color:var(--wet);font:600 14px/1 var(--body);border:1px solid rgba(238,245,244,.28);background:rgba(0,0,0,.35);
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-tap-highlight-color:transparent;transition:border-color .2s,color .2s}
@@ -488,7 +506,7 @@ label small{font-size:13px}
 .menu.open .menu-btn .l1{transform:translateY(5px) rotate(45deg)}
 .menu.open .menu-btn .l2{opacity:0}
 .menu.open .menu-btn .l3{transform:translateY(-5px) rotate(-45deg)}
-.menu-list{position:absolute;right:0;top:calc(100% + 10px);min-width:230px;display:flex;flex-direction:column;padding:8px;
+.menu-list{position:absolute;left:0;top:calc(100% + 10px);min-width:230px;display:flex;flex-direction:column;padding:8px;
   background:rgba(10,10,10,.97);border:1px solid var(--line-d);border-top:2px solid var(--gold);border-radius:14px;
   box-shadow:0 20px 50px rgba(0,0,0,.55);visibility:hidden;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s,visibility 0s .2s}
 .menu.open .menu-list{visibility:visible;opacity:1;transform:none;transition:opacity .2s,transform .2s}

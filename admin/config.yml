@@ -286,6 +286,7 @@ collections:
                   - { label: "Štítek nad nadpisem", name: eyebrow, widget: object, summary: "{{fields.text}}", fields: *opt }
                   - { label: "Nadpis", name: title, widget: object, summary: "{{fields.text}}", fields: *text }
                   - { label: "Text", name: text, widget: object, summary: "{{fields.text}}", fields: *optpara }
+                  - { label: "Oblast působnosti (pod textem, s ikonou)", name: area, widget: object, summary: "{{fields.text}}", fields: *opt }
                   - { label: "Fotka (1200 × 675 px)", name: image, widget: image, choose_url: false }
                   - { label: "Fotka ve vysokém rozlišení (2400 × 1350 px, nepovinná)", name: image_large, widget: image, required: false, choose_url: false }
                   - { label: "Popis fotky", name: image_alt, widget: string, required: false }

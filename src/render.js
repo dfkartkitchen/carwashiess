@@ -150,13 +150,9 @@ ${chapters}
     const no = '<svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg>';
     return `<section class="block light compare"${idAttr(b)}${ctx.pad}>
   <div class="wrap">
-    <div class="sec-intro">
-      <div>
-        ${eyebrow(b.eyebrow)}
-        <h2 class="title">${tx(b.title)}</h2>
-      </div>
-      ${has(b.lead) ? `<p class="lede">${tx(b.lead)}</p>` : ''}
-    </div>
+    ${eyebrow(b.eyebrow)}
+    <h2 class="vs-title">${tx(b.title)}</h2>
+    ${has(b.lead) ? `<p class="lede vs-lead">${tx(b.lead)}</p>` : ''}
     <div class="vs" role="table" aria-label="${esc(plain(b.ours_title))} a ${esc(plain(b.theirs_title))}">
       <div class="vs-row vs-head" role="row">
         <span class="vs-k" role="columnheader"></span>
@@ -278,7 +274,9 @@ ${chapters}
     <div class="people__txt">
       ${eyebrow(b.eyebrow)}
       <h2 class="title">${tx(b.title)}</h2>
-      ${has(b.text) ? `<p>${tx(b.text)}</p>` : ''}
+      ${plain(b.text).split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)
+        .map((x) => `<p>${wrap(b.text, esc(typo(x)).replace(/\n/g, '<br>'))}</p>`).join('\n      ')}
+      ${has(b.area) ? `<p class="people__area">${icon('pin', 'ic')}<span>${tx(b.area)}</span></p>` : ''}
     </div>
   </div>
 </section>`;

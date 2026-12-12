@@ -275,13 +275,13 @@
       "anchor": "srovnani",
       "menu": "",
       "eyebrow": {
-        "text": "Car Washiess vs. samoobslužná myčka"
+        "text": ""
       },
       "title": {
-        "text": "Proč ne obyčejná vapka?"
+        "text": "Naše služby vs. běžná vapka"
       },
       "lead": {
-        "text": "Samoobslužná myčka auto opláchne. My se o něj postaráme, a vy u toho nemusíte být."
+        "text": ""
       },
       "ours_title": {
         "text": "Car Washiess"
@@ -347,21 +347,10 @@
         },
         {
           "criterion": {
-            "text": "Přehled"
-          },
-          "ours": {
-            "text": "Informujeme vás o každém kroku"
-          },
-          "theirs": {
-            "text": "Všechno je na vás"
-          }
-        },
-        {
-          "criterion": {
             "text": "Výsledek"
           },
           "ours": {
-            "text": "Vyjíždíte v čistém a upraveném autě"
+            "text": "Vyjíždíte v čistém autě"
           },
           "theirs": {
             "text": "Umyté auto, ale bez detailu"
@@ -409,11 +398,14 @@
         "text": "O vaše auto se starají skuteční lidé."
       },
       "text": {
-        "text": "Pečlivě, ručně a přímo tam, kde parkujete.\nNaše služby poskytujeme v Olomouci a okolí."
+        "text": "Jsme mladý tým, který spojuje nadšení pro automobily, odborné znalosti a smysl pro detail. Ke každému vozu přistupujeme s péčí a důrazem na detail. Každý člen našeho týmu prochází školením, aby vám mohl nabídnout profesionální a individuální přístup ke každému vozu.\n\nNaším cílem není jen čisté auto, ale především vaše spokojenost, vzájemná důvěra a dlouhodobá spolupráce."
       },
       "image": "/img/o-nas-1200.webp",
       "image_large": "/img/o-nas-2400.webp",
-      "image_alt": "Majitelé Car Washiess"
+      "image_alt": "Majitelé Car Washiess",
+      "area": {
+        "text": "Naše služby poskytujeme v Olomouci a okolí."
+      }
     }
   ]
 }
