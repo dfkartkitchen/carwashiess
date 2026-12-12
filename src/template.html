@@ -126,7 +126,7 @@ html.playing,html.playing body{overflow:hidden;overscroll-behavior:none}
 .play-down.hint .ring{animation:nudge .5s ease-in-out 3}
 .play-down[hidden]{display:block;opacity:0;pointer-events:none}
 /* po přehrání: šipka nahoru (níž na stránce odjede nahoru, nahoře vrátí úvod na začátek) */
-.to-top{all:unset;position:fixed;right:clamp(16px,3vw,32px);bottom:calc(clamp(16px,3vh,28px) + env(safe-area-inset-bottom,0px));z-index:30;
+.to-top{all:unset;position:fixed;right:clamp(16px,3vw,32px);bottom:calc(clamp(16px,3vh,28px) + env(safe-area-inset-bottom,0px) + var(--lift,0px));z-index:30;
   display:grid;place-items:center;width:48px;height:48px;border-radius:50%;cursor:pointer;color:var(--gold-l);
   border:1.5px solid var(--gold);background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
   -webkit-tap-highlight-color:transparent;transition:opacity .35s,transform .35s,background .2s}
@@ -442,6 +442,11 @@ label small{font-size:13px}
 /* prvky, které se mění při posouvání úvodu, ve vlastní vrstvě (bez překreslování stránky) */
 .rail li i b,.chapter,.finale,.veil,.dim{will-change:transform,opacity}
 
+/* text sekcí plynule přijede při zobrazení (třídu .rv přidá skript; bez skriptu je vše vidět) */
+html.rv-on .rv{opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .9s cubic-bezier(.2,.75,.25,1);transition-delay:var(--rd,0s)}
+html.rv-on .rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){html.rv-on .rv{opacity:1;transform:none;transition:none}}
+
 /* srovnání Car Washiess × samoobslužná myčka: pokračování sekce Proč Car Washiess */
 .why:has(+ .compare){padding-bottom:0}
 .why + .compare{padding-top:clamp(56px,7vw,96px)!important}
@@ -749,10 +754,28 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     if (fb) stills.forEach(im => im.classList.remove('on'));
     upBtn.hidden = true; if (playBtn) playBtn.hidden = false; last.clear(); ui(0);
   }
+  // šipka nahoru: vždy zpět na úvod „Wellness pro váš vůz“ (níž na stránce nejdřív plynule nahoru)
+  let returning = false;
   upBtn.addEventListener('click', () => {
-    if (scrollY > 8) scrollTo({top: 0, behavior: reduced ? 'auto' : 'smooth'});
-    else if (state === 'done' && !reduced) reset();
+    if (scrollY > 8){
+      returning = true;
+      scrollTo({top: 0, behavior: reduced ? 'auto' : 'smooth'});
+      if (reduced){ returning = false; }
+    } else if (state === 'done' && !reduced) reset();
   });
+  addEventListener('scroll', () => { if (returning && atTop()){ returning = false; if (state === 'done' && !reduced) reset(); } }, {passive: true});
+  ['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, () => { returning = false; }, {passive: true}));
+  // u patičky šipka vyjede nad ni, aby nepřekážela (logo DFK Studia)
+  const foot = document.querySelector('footer');
+  if (foot){
+    let fr = 0, near = false;
+    const lift = () => { fr = 0; const v = Math.max(0, Math.round(innerHeight - foot.getBoundingClientRect().top)); upBtn.style.setProperty('--lift', v + 'px'); };
+    const onS = () => { if (!fr) fr = requestAnimationFrame(lift); };
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !near){ near = true; addEventListener('scroll', onS, {passive: true}); addEventListener('resize', onS); lift(); }
+      else if (!e.isIntersecting && near){ near = false; removeEventListener('scroll', onS); removeEventListener('resize', onS); upBtn.style.setProperty('--lift', '0px'); }
+    }).observe(foot);
+  }
 
   // první posun dolů na začátku stránky = spustit; během přehrávání se stránka nescrolluje
   const atTop = () => scrollY < 8;
@@ -794,6 +817,30 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     v.addEventListener('loadedmetadata', () => { try { v.currentTime = Math.max(0, v.duration - 0.05); } catch(e){} }, {once: true});
     state = 'done'; ui(1); if (!inFrame) upBtn.hidden = false;
   } else { guard(true); ui(0); }
+})();
+
+// text sekcí plynule přijede, když se sekce objeví (ne v náhledu administrace, ne při omezeném pohybu)
+(() => {
+  if (window !== window.top || matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const SEL = ['main > section:not(.hero):not(.svc-scroll) :is(.eyebrow,h2.title,.sec-intro .lede,.vs-title,.vs-lead,.vs-cta)',
+    '.why-grid > div', '.vs', '.m-grid > *', '.book-panel', '.contact > *', '.form-panel', '.people__txt > *',
+    '.ti > *', '.gal figure', '.refs > *', '.legal :is(h1,h2)'].join(',');
+  const els = [...document.querySelectorAll(SEL)].filter(el => !el.closest('.rv') );
+  if (!els.length) return;
+  // jen prvky pod spodním okrajem okna (co je vidět hned, se neschovává)
+  const hidden = els.filter(el => el.getBoundingClientRect().top > innerHeight * 0.92);
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return; e.target.classList.add('in'); io.unobserve(e.target);
+  }), {rootMargin: '0px 0px -8% 0px'});
+  // sourozenci v jedné skupině najíždějí postupně
+  hidden.forEach(el => {
+    const sib = [...el.parentElement.children].filter(x => hidden.includes(x));
+    const k = sib.indexOf(el); if (k > 0) el.style.setProperty('--rd', Math.min(k, 5) * 0.09 + 's');
+    el.classList.add('rv'); io.observe(el);
+  });
+  document.documentElement.classList.add('rv-on');
+  // pojistka: po skoku (kotva, tisk) nic nesmí zůstat skryté
+  addEventListener('beforeprint', () => hidden.forEach(el => el.classList.add('in')));
 })();
 
 // služby: video hraje jen když je sekce vidět, okna najíždějí postupně

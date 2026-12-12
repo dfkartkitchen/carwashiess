@@ -155,7 +155,7 @@
           "count": 1,
           "price": "799",
           "note": "",
-          "description": "Jednou za měsíc. Frekvenci můžete před poptávkou kdykoliv změnit."
+          "description": "Jednou za měsíc. Frekvenci můžete před rezervací kdykoliv změnit."
         },
         {
           "count": 2,
@@ -167,13 +167,13 @@
           "count": 3,
           "price": "1 899",
           "note": "",
-          "description": "Pro častější provoz. Frekvenci můžete před poptávkou kdykoliv změnit."
+          "description": "Pro častější provoz. Frekvenci můžete před rezervací kdykoliv změnit."
         },
         {
           "count": 4,
           "price": "2 399",
           "note": "",
-          "description": "Péče každý týden. Frekvenci můžete před poptávkou kdykoliv změnit."
+          "description": "Péče každý týden. Frekvenci můžete před rezervací kdykoliv změnit."
         }
       ],
       "card_left": {
@@ -398,7 +398,7 @@
         "text": "O vaše auto se starají skuteční lidé."
       },
       "text": {
-        "text": "Jsme mladý tým, který spojuje nadšení pro automobily, odborné znalosti a smysl pro detail. Ke každému vozu přistupujeme s péčí a důrazem na detail. Každý člen našeho týmu prochází školením, aby vám mohl nabídnout profesionální a individuální přístup ke každému vozu.\n\nNaším cílem není jen čisté auto, ale především vaše spokojenost, vzájemná důvěra a dlouhodobá spolupráce."
+        "text": "Jsme mladý tým, který spojuje nadšení pro automobily, odborné znalosti a chuť dělat svoji práci dobře. Ke každému vozu přistupujeme s péčí a důrazem na detail. Každý člen našeho týmu prochází školením, aby vám mohl nabídnout profesionální a individuální přístup ke každému vozu.\n\nNaším cílem není jen čisté auto, ale především vaše spokojenost, vzájemná důvěra a dlouhodobá spolupráce."
       },
       "image": "/img/o-nas-1200.webp",
       "image_large": "/img/o-nas-2400.webp",
