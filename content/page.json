@@ -65,10 +65,10 @@
         "text": "Už od 799 Kč měsíčně"
       },
       "meta_right": {
-        "text": "Ručně. Pravidelně. U vás."
+        "text": "Ručně | Pravidelně | U vás."
       },
-      "video": "/video/hero-5/uvod-1920.mp4",
-      "video_mobile": "/video/hero-5/uvod-mobil-1080.mp4",
+      "video": "/video/hero-6/uvod-1920.mp4",
+      "video_mobile": "/video/hero-6/uvod-mobil-1080.mp4",
       "poster": "/img/hero-poster-2-1920.webp",
       "poster_alt": "Bílé BMW řady 3 po ručním mytí v tmavém studiu"
     },
@@ -125,53 +125,6 @@
       ]
     },
     {
-      "type": "compare",
-      "anchor": "",
-      "ours_title": {
-        "text": "Ruční čištění CW"
-      },
-      "ours": [
-        {
-          "text": "Detailní čištění, nejen povrchové odstranění nečistot."
-        },
-        {
-          "text": "Šetrná péče o lak a jeho ochrana."
-        },
-        {
-          "text": "Osobní přístup a vlastní tým, který se o vůz stará jako o svůj."
-        },
-        {
-          "text": "Informujeme vás o každém kroku."
-        },
-        {
-          "text": "Přijedeme za vámi – šetříme váš čas."
-        },
-        {
-          "text": "Vyjíždíte z domu v čistém a upraveném autě."
-        }
-      ],
-      "theirs_title": {
-        "text": "Klasická vapka"
-      },
-      "theirs": [
-        {
-          "text": "Rychlé odstranění běžných povrchových nečistot."
-        },
-        {
-          "text": "Čištění především pomocí vody pod tlakem."
-        },
-        {
-          "text": "Bez individuální péče o každý detail."
-        },
-        {
-          "text": "Vapka auto umyje, ale neleští ani neposkytuje dlouhodobou ochranu laku."
-        },
-        {
-          "text": "Čas na cestu a samotné mytí si musíte vyhradit sami."
-        }
-      ]
-    },
-    {
       "type": "membership",
       "anchor": "clenstvi",
       "menu": "Ceník",
@@ -201,25 +154,25 @@
         {
           "count": 1,
           "price": "799",
-          "note": "1× mytí měsíčně · 799 Kč za mytí",
+          "note": "",
           "description": "Jednou za měsíc. Frekvenci můžete před poptávkou kdykoliv změnit."
         },
         {
           "count": 2,
           "price": "1 399",
-          "note": "2× mytí měsíčně · 700 Kč za mytí",
+          "note": "",
           "description": "Přibližně každých 14 dní. Nejčastější volba pro pravidelně čisté auto."
         },
         {
           "count": 3,
           "price": "1 899",
-          "note": "3× mytí měsíčně · 633 Kč za mytí",
+          "note": "",
           "description": "Pro častější provoz. Frekvenci můžete před poptávkou kdykoliv změnit."
         },
         {
           "count": 4,
           "price": "2 399",
-          "note": "4× mytí měsíčně · 600 Kč za mytí",
+          "note": "",
           "description": "Péče každý týden. Frekvenci můžete před poptávkou kdykoliv změnit."
         }
       ],
@@ -318,21 +271,107 @@
       ]
     },
     {
-      "type": "people",
-      "anchor": "o-nas",
-      "menu": "O nás",
+      "type": "compare",
+      "anchor": "srovnani",
+      "menu": "",
       "eyebrow": {
-        "text": "O nás"
+        "text": "Car Washiess vs. samoobslužná myčka"
       },
       "title": {
-        "text": "O vaše auto se starají skuteční lidé."
+        "text": "Proč ne obyčejná vapka?"
       },
-      "text": {
-        "text": "Pečlivě, ručně a přímo tam, kde parkujete.\nNaše služby poskytujeme v Olomouci a okolí."
+      "lead": {
+        "text": "Samoobslužná myčka auto opláchne. My se o něj postaráme, a vy u toho nemusíte být."
       },
-      "image": "/img/o-nas-1200.webp",
-      "image_large": "/img/o-nas-2400.webp",
-      "image_alt": "Majitelé Car Washiess"
+      "ours_title": {
+        "text": "Car Washiess"
+      },
+      "theirs_title": {
+        "text": "Samoobslužná myčka"
+      },
+      "rows": [
+        {
+          "criterion": {
+            "text": "Kdo auto umyje"
+          },
+          "ours": {
+            "text": "Náš tým, ručně a pečlivě"
+          },
+          "theirs": {
+            "text": "Vy sami, s tlakovou pistolí"
+          }
+        },
+        {
+          "criterion": {
+            "text": "Kde"
+          },
+          "ours": {
+            "text": "U vás doma, v garáži nebo na parkovišti"
+          },
+          "theirs": {
+            "text": "Na myčce, často ve frontě"
+          }
+        },
+        {
+          "criterion": {
+            "text": "Váš čas"
+          },
+          "ours": {
+            "text": "Žádný. Mezitím děláte, co potřebujete"
+          },
+          "theirs": {
+            "text": "Cesta, čekání a samotné mytí"
+          }
+        },
+        {
+          "criterion": {
+            "text": "Důkladnost"
+          },
+          "ours": {
+            "text": "Detailní čištění, i tam, kam voda pod tlakem nedosáhne"
+          },
+          "theirs": {
+            "text": "Hlavně povrchová špína, kterou spláchne voda"
+          }
+        },
+        {
+          "criterion": {
+            "text": "Péče o lak"
+          },
+          "ours": {
+            "text": "Šetrné ruční mytí a ochrana laku"
+          },
+          "theirs": {
+            "text": "Bez leštění a bez dlouhodobé ochrany"
+          }
+        },
+        {
+          "criterion": {
+            "text": "Přehled"
+          },
+          "ours": {
+            "text": "Informujeme vás o každém kroku"
+          },
+          "theirs": {
+            "text": "Všechno je na vás"
+          }
+        },
+        {
+          "criterion": {
+            "text": "Výsledek"
+          },
+          "ours": {
+            "text": "Vyjíždíte v čistém a upraveném autě"
+          },
+          "theirs": {
+            "text": "Umyté auto, ale bez detailu"
+          }
+        }
+      ],
+      "button": {
+        "text": "Chci auto bez starostí"
+      },
+      "button_link": "#clenstvi"
     },
     {
       "type": "contact",
@@ -358,6 +397,23 @@
       "lead": {
         "text": "Víc aut, firemní vozy nebo zvláštní přání? Stačí jméno a telefon, zavoláme vám."
       }
+    },
+    {
+      "type": "people",
+      "anchor": "o-nas",
+      "menu": "O nás",
+      "eyebrow": {
+        "text": "O nás"
+      },
+      "title": {
+        "text": "O vaše auto se starají skuteční lidé."
+      },
+      "text": {
+        "text": "Pečlivě, ručně a přímo tam, kde parkujete.\nNaše služby poskytujeme v Olomouci a okolí."
+      },
+      "image": "/img/o-nas-1200.webp",
+      "image_large": "/img/o-nas-2400.webp",
+      "image_alt": "Majitelé Car Washiess"
     }
   ]
 }

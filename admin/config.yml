@@ -187,17 +187,28 @@ collections:
                       - { label: "Fotka (960 × 543 px)", name: image, widget: image, required: false, choose_url: false }
                       - { label: "Popis fotky", name: image_alt, widget: string, required: false }
 
-              - label: "Srovnání (my × klasická myčka)"
+              - label: "Srovnání (Car Washiess × samoobslužná myčka)"
                 name: compare
                 widget: object
-                summary: "{{fields.ours_title.text}}"
+                summary: "{{fields.title.text}}"
                 fields:
                   - *anchor
                   - *menu
-                  - { label: "Náš sloupec – nadpis", name: ours_title, widget: object, summary: "{{fields.text}}", fields: *text }
-                  - { label: "Náš sloupec – body", name: ours, widget: list, summary: "{{fields.text.text}}", fields: [{ label: "Text", name: text, widget: object, summary: "{{fields.text}}", fields: *para }] }
-                  - { label: "Druhý sloupec – nadpis", name: theirs_title, widget: object, summary: "{{fields.text}}", fields: *text }
-                  - { label: "Druhý sloupec – body", name: theirs, widget: list, summary: "{{fields.text.text}}", fields: [{ label: "Text", name: text, widget: object, summary: "{{fields.text}}", fields: *para }] }
+                  - { label: "Štítek nad nadpisem", name: eyebrow, widget: object, summary: "{{fields.text}}", fields: *opt }
+                  - { label: "Nadpis", name: title, widget: object, summary: "{{fields.text}}", fields: *text }
+                  - { label: "Odstavec", name: lead, widget: object, summary: "{{fields.text}}", fields: *optpara }
+                  - { label: "Náš sloupec – název", name: ours_title, widget: object, summary: "{{fields.text}}", fields: *text }
+                  - { label: "Druhý sloupec – název", name: theirs_title, widget: object, summary: "{{fields.text}}", fields: *text }
+                  - label: "Řádky srovnání"
+                    name: rows
+                    widget: list
+                    summary: "{{fields.criterion.text}}"
+                    fields:
+                      - { label: "Kritérium (např. Váš čas)", name: criterion, widget: object, summary: "{{fields.text}}", fields: *text }
+                      - { label: "Car Washiess", name: ours, widget: object, summary: "{{fields.text}}", fields: *text }
+                      - { label: "Samoobslužná myčka", name: theirs, widget: object, summary: "{{fields.text}}", fields: *text }
+                  - { label: "Tlačítko (prázdné = bez tlačítka)", name: button, widget: object, summary: "{{fields.text}}", fields: *opt }
+                  - { label: "Tlačítko – odkaz", name: button_link, widget: string, required: false, default: "#clenstvi" }
 
               - label: "Měsíční členství (ceník)"
                 name: membership
@@ -217,7 +228,7 @@ collections:
                     fields:
                       - { label: "Kolikrát za měsíc", name: count, widget: number, value_type: int, min: 1 }
                       - { label: "Cena za měsíc (jen číslo, např. 1 399)", name: price, widget: string }
-                      - { label: "Řádek pod cenou", name: note, widget: string }
+                      - { label: "Řádek pod cenou (prázdné = spočítá se sám, např. 2× mytí měsíčně · 699,50 Kč za mytí)", name: note, widget: string, required: false }
                       - { label: "Popis frekvence", name: description, widget: text }
                   - { label: "Předvybraný tarif (kolikrát za měsíc)", name: default_plan, widget: number, value_type: int, default: 2 }
                   - { label: "Název členství (do souhrnu a poptávky)", name: plan_name, widget: object, summary: "{{fields.text}}", fields: *opt }

@@ -102,6 +102,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .stage .hero-video,.stage .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--void)}
 .stage .hero-video{opacity:0;transition:opacity .4s}
 .stage.ready .hero-video{opacity:1}
+/* záloha bez videa: snímky z animace se prolínají */
+.stage .still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.04);transition:opacity .6s ease,transform 2.4s ease-out}
+.stage .still.on{opacity:1;transform:none}
+.stage.fb .hero-video{display:none}
+@media (max-aspect-ratio:1/1){.stage .still{object-fit:contain;object-position:50% 44%}}
 @media (max-aspect-ratio:1/1){.stage .hero-video,.stage .poster{object-fit:contain;object-position:50% 44%}}
 html.playing,html.playing body{overflow:hidden;overscroll-behavior:none}
 .skip{position:absolute;right:clamp(18px,4vw,48px);bottom:calc(clamp(18px,4vh,40px) + env(safe-area-inset-bottom,0px));z-index:5;
@@ -220,7 +225,7 @@ footer{padding:36px clamp(18px,4vw,48px) calc(36px + env(safe-area-inset-bottom,
 .svc-scroll .svc p{color:#C3D0D1;margin:0 0 20px}
 .svc-scroll .svc .price{color:#ECD6A8}
 .svc-scroll .svc .time{color:var(--mist)}
-@media (max-width:860px){
+@media (max-width:700px){
   .svc-scroll .services{grid-template-columns:1fr;gap:0}
   .svc-scroll .svc,.svc-scroll .svc + .svc{grid-area:1/1;padding:22px 20px 24px;background:#070A0A}   /* okna se skládají přes sebe: neprůhledná */
   .svc-inner{padding-top:calc(88px + env(safe-area-inset-top,0px))}
@@ -319,7 +324,7 @@ footer{padding:36px clamp(18px,4vw,48px) calc(36px + env(safe-area-inset-bottom,
 label small{color:#6F7C7D;font-size:12px;margin-left:4px}
 .form-msg.err{color:#FF8A7A}
 
-@media (max-width:860px){
+@media (max-width:700px){
   .services{grid-template-columns:1fr}
   .svc,.svc + .svc{padding:26px 0;border-right:0;border-bottom:1px solid rgba(7,16,18,.15)}
   .contact,.sec-intro,.m-grid,.form-panel,.why-grid,.cmp{grid-template-columns:1fr}
@@ -338,7 +343,6 @@ label small{color:#6F7C7D;font-size:12px;margin-left:4px}
   .rail li{font-size:0;gap:0}
   .rail li i{width:28px}
   .rail{flex-direction:row}
-  .top .btn{display:none}
   .nav{margin-right:0;gap:18px}
   .nav a{font-size:14px}
 }
@@ -384,7 +388,7 @@ label small{color:#6F7C7D;font-size:12px;margin-left:4px}
 .book-panel iframe{display:block;width:100%;height:min(820px,calc(var(--vh,1vh)*88));border:0;background:#fff}
 .book-alt{margin:16px 0 0;text-align:center;font-size:14px}
 .book-alt a{color:var(--gold-l);text-underline-offset:4px}
-@media (max-width:860px){.book-panel iframe{height:min(900px,calc(var(--vh,1vh)*86))}}
+@media (max-width:700px){.book-panel iframe{height:min(900px,calc(var(--vh,1vh)*86))}}
 
 /* typografie: bez osamocených slov na konci odstavce, vyvážené nadpisy, čitelné drobné texty */
 p,li,dd,blockquote{text-wrap:pretty}
@@ -408,7 +412,7 @@ label small{font-size:13px}
 .finale h2 .ln{display:block}
 .finale p{text-shadow:0 1px 14px rgba(0,0,0,.85)}
 .people__txt p{line-height:1.55}
-@media (max-width:860px){
+@media (max-width:700px){
   .svc-head .lede{font-size:15.5px;line-height:1.6}
   .svc-head .title{line-height:1.2}
   .svc-shade{background:linear-gradient(180deg,rgba(0,0,0,.9) 0,rgba(0,0,0,.78) 45%,rgba(0,0,0,.45) 65%,rgba(0,0,0,.82) 100%)}
@@ -418,7 +422,7 @@ label small{font-size:13px}
 
 /* služby s videem na mobilu: štítek, nadpis, odstavec i okna služeb na střed
    (odstavec ne do bloku: v úzkém sloupci by vznikl rozpal, velké mezery mezi slovy) */
-@media (max-width:860px){
+@media (max-width:700px){
   .svc-head{text-align:center}
   .svc-head .title{margin-inline:auto}
   .svc-head .lede{text-align:center;margin-inline:auto;max-width:34ch}
@@ -432,6 +436,80 @@ label small{font-size:13px}
 }
 /* prvky, které se mění při posouvání úvodu, ve vlastní vrstvě (bez překreslování stránky) */
 .rail li i b,.chapter,.finale,.veil,.dim{will-change:transform,opacity}
+
+/* srovnání Car Washiess × samoobslužná myčka */
+.vs{margin-top:clamp(8px,2vw,16px)}
+.vs-row{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.25fr) minmax(0,1fr);align-items:stretch}
+.vs-k{padding:20px 22px 20px 0;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mist);
+  border-top:1px solid var(--line-d);display:flex;align-items:center}
+.vs-cw,.vs-vap{display:flex;gap:12px;align-items:flex-start;padding:20px 24px;line-height:1.5;font-size:clamp(15px,1.15vw,17px)}
+.vs-cw{background:linear-gradient(180deg,rgba(201,164,106,.10),rgba(201,164,106,.04));border-left:1px solid rgba(201,164,106,.55);
+  border-right:1px solid rgba(201,164,106,.55);border-top:1px solid rgba(201,164,106,.18);color:var(--wet);font-weight:550}
+.vs-cw .ic{width:18px;height:18px;flex:none;margin-top:3px;color:var(--gold)}
+.vs-vap{border-top:1px solid var(--line-d);color:#7F8C8D}
+.vs-vap .ic{width:16px;height:16px;flex:none;margin-top:4px;color:#5E6869}
+.vs-head .vs-k,.vs-head .vs-vap{border-top:0}
+.vs-head .vs-cw{border-top:2px solid var(--gold);border-radius:16px 16px 0 0;padding-top:24px}
+.vs-head .vs-name{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:clamp(17px,1.6vw,23px);letter-spacing:.02em;text-transform:uppercase;line-height:1.2}
+.vs-head .vs-cw .vs-name{color:var(--gold-l)}
+.vs-head .vs-vap{position:relative;align-items:center;padding-top:24px;padding-left:40px}
+.vs-head .vs-vap .vs-name{color:#9AA6A7}
+.vs-badge{position:absolute;left:0;top:50%;transform:translate(-50%,-30%);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+  background:#000;border:1px solid var(--gold);color:var(--gold-l);font:800 12px/1 var(--display);letter-spacing:.06em}
+.vs-row.last .vs-cw{border-bottom:1px solid rgba(201,164,106,.55);border-radius:0 0 16px 16px}
+.vs-row.last .vs-k,.vs-row.last .vs-vap{border-bottom:1px solid var(--line-d)}
+.vs-cta{margin:clamp(28px,4vw,44px) 0 0;text-align:center}
+@media (max-width:700px){
+  .vs-row{grid-template-columns:1fr 1fr;row-gap:0}
+  .vs-k{grid-column:1/-1;padding:18px 0 10px;border-top:1px solid var(--line-d);font-size:12px}
+  .vs-cw,.vs-vap{padding:12px 14px 16px;font-size:14.5px;gap:9px}
+  .vs-cw{border-top:0;border-radius:12px;border:1px solid rgba(201,164,106,.4)}
+  .vs-vap{border-top:0}
+  .vs-head .vs-cw,.vs-head .vs-vap{padding:14px}
+  .vs-head .vs-cw{border-radius:12px}
+  .vs-head .vs-vap{padding-left:26px}
+  .vs-row.last .vs-cw{border-radius:12px;border-bottom:1px solid rgba(201,164,106,.4)}
+  .vs-row.last .vs-k{border-bottom:0}
+  .vs-row.last .vs-vap{border-bottom:0}
+  .vs-badge{width:30px;height:30px;font-size:10px;transform:translate(-50%,-50%)}
+  .vs-head .vs-name{font-size:14px}
+}
+
+/* menu v hlavičce: tlačítko s ikonou, po kliknutí rozbalí seznam sekcí */
+.top > .btn{margin-left:auto}
+.menu{position:relative;margin-left:clamp(10px,1.6vw,18px)}
+.menu-btn{all:unset;display:inline-flex;align-items:center;gap:9px;cursor:pointer;padding:11px 16px;border-radius:999px;
+  color:var(--wet);font:600 14px/1 var(--body);border:1px solid rgba(238,245,244,.28);background:rgba(0,0,0,.35);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-tap-highlight-color:transparent;transition:border-color .2s,color .2s}
+.menu-btn:hover,.menu.open .menu-btn{border-color:var(--gold);color:var(--gold-l)}
+.menu-btn:focus-visible{outline:2px solid var(--gold-l);outline-offset:3px}
+.menu-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;overflow:visible}
+.menu-btn svg path{transition:transform .25s,opacity .2s;transform-origin:12px 12px}
+.menu.open .menu-btn .l1{transform:translateY(5px) rotate(45deg)}
+.menu.open .menu-btn .l2{opacity:0}
+.menu.open .menu-btn .l3{transform:translateY(-5px) rotate(-45deg)}
+.menu-list{position:absolute;right:0;top:calc(100% + 10px);min-width:230px;display:flex;flex-direction:column;padding:8px;
+  background:rgba(10,10,10,.97);border:1px solid var(--line-d);border-top:2px solid var(--gold);border-radius:14px;
+  box-shadow:0 20px 50px rgba(0,0,0,.55);visibility:hidden;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s,visibility 0s .2s}
+.menu.open .menu-list{visibility:visible;opacity:1;transform:none;transition:opacity .2s,transform .2s}
+.menu-list a{display:block;padding:13px 14px;border-radius:9px;color:var(--wet);text-decoration:none;font-size:16px;font-weight:550}
+.menu-list a:hover,.menu-list a:focus-visible{background:rgba(201,164,106,.12);color:var(--gold-l);outline:none}
+@media (max-width:860px){.top .btn{display:inline-flex;padding:11px 16px;font-size:14px}}
+@media (max-width:400px){.menu-btn span{display:none}.menu-btn{padding:11px}.top .btn{padding:10px 13px;font-size:13px}}
+@media (max-width:330px){.top .btn{display:none}}
+
+/* černé pozadí všude: dřívější světlé sekce (srovnání, výhody, obecné bloky, ochrana údajů) na černé */
+.light{background:#000;color:var(--wet);color-scheme:dark}
+.light .lede{color:var(--mist)}
+.why .eyebrow,.why-ic{color:var(--gold)}
+.why-grid > div{border-top:1.5px solid rgba(201,164,106,.45)}
+.why-grid p,.light .ti p,.light .gal figcaption{color:var(--mist)}
+.light .ref{background:var(--panel);border-color:var(--line-d);border-top-color:var(--gold)}
+.light .ref figcaption span span{color:var(--mist)}
+.legal .legal-date{color:var(--mist)}
+.legal-toc{background:var(--panel);border-color:var(--line-d)}
+.legal a{color:var(--wet)}
+.legal p,.legal li{color:#C9D6D7}
 
 /* text z administrace s vlastním vzhledem */
 cms-t{display:inline}
@@ -463,7 +541,7 @@ cms-t{display:inline}
 .ref strong{display:block}
 .ref figcaption span span{display:block;color:#5A6B6D;font-size:15px}
 .dark .ref figcaption span span{color:var(--mist)}
-@media (max-width:860px){.ti{grid-template-columns:1fr}.img-left .ti figure{order:0}.gal{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.ti{grid-template-columns:1fr}.img-left .ti figure{order:0}.gal{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:520px){.gal{grid-template-columns:1fr}}
 
 /* poptávka: poznámka pod formulářem */
@@ -481,7 +559,7 @@ footer a:hover{color:var(--gold-l)}
 footer .credit{display:inline-flex;align-items:center;gap:10px;margin-left:auto;font-size:12px;letter-spacing:.06em;color:var(--mist);opacity:.75;transition:opacity .2s}
 footer .credit img{height:18px;width:auto;display:block}
 footer .credit:hover{opacity:1;color:var(--mist)}
-@media (max-width:860px){footer .credit{margin-left:0}}
+@media (max-width:700px){footer .credit{margin-left:0}}
 
 /* stránka Ochrana osobních údajů a cookies */
 .legal{padding-top:calc(150px + env(safe-area-inset-top,0px))}
@@ -498,7 +576,7 @@ footer .credit:hover{opacity:1;color:var(--mist)}
 .legal p{margin:0 0 14px}
 .legal ul{margin:0 0 14px;padding-left:22px}
 .legal li{margin:4px 0}
-@media (max-width:860px){.legal{padding-top:calc(120px + env(safe-area-inset-top,0px))}.legal-toc{padding:20px}}
+@media (max-width:700px){.legal{padding-top:calc(120px + env(safe-area-inset-top,0px))}.legal-toc{padding:20px}}
 </style>
 </head>
 <body>
@@ -515,9 +593,15 @@ footer .credit:hover{opacity:1;color:var(--mist)}
 </svg>
 <header class="top">
   <a class="brand" href="#" aria-label="Car Washiess – na začátek"><img src="/img/logo-car-washiess.webp" alt="Car Washiess" width="791" height="285"></a>
-  <nav class="nav" aria-label="Hlavní navigace"><!--@nav-->
-  </nav>
   <!--@navcta-->
+  <div class="menu" id="menu">
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuList">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="l1" d="M4 7h16"/><path class="l2" d="M4 12h16"/><path class="l3" d="M4 17h16"/></svg>
+      <span>Menu</span>
+    </button>
+    <nav class="menu-list" id="menuList" aria-label="Hlavní navigace"><!--@nav-->
+    </nav>
+  </div>
 </header>
 
 <main>
@@ -554,6 +638,28 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   // idle = čeká na první posun, playing = přehrává se, done = přehráno (stránka se scrolluje normálně)
   let state = 'idle', raf = 0, refused = false, blocking = false, guard = () => {};
 
+  // záloha bez videa (video se nenačte, prohlížeč ho odmítne nebo se zasekne): snímky v čase místo videa
+  const DUR = 6000, STILL_AT = [0, 0.29, 0.58, 0.88];
+  let fb = false, fbT0 = 0, broken = false, stills = [], lastT = -1, lastProg = 0;
+  v.muted = true; v.defaultMuted = true;
+  function makeStills(){
+    if (stills.length) return;
+    const base = portrait.matches ? v.dataset.stillsMobile : v.dataset.stillsDesktop;
+    stills = [1,2,3,4].map(n => { const im = new Image(); im.className = 'still'; im.alt = ''; im.decoding = 'async'; im.src = base + n + '.webp';
+      stage.insertBefore(im, v.nextSibling); return im; });
+  }
+  function showStill(t){
+    let k = -1; STILL_AT.forEach((a,i) => { if (t >= a) k = i; });
+    stills.forEach((im,i) => im.classList.toggle('on', i === k));
+  }
+  function toFallback(){
+    if (fb) return;
+    fb = true; makeStills(); stage.classList.add('fb'); try { v.pause(); } catch(e){}
+    const t = state === 'playing' && v.duration ? Math.min(.95, v.currentTime / v.duration) : 0;
+    fbT0 = performance.now() - t * DUR;
+    if (state === 'playing' && !raf) raf = requestAnimationFrame(loop);
+  }
+  v.addEventListener('error', () => { broken = true; });
   const pick = () => portrait.matches ? (v.dataset.mobile || v.dataset.desktop) : (v.dataset.desktop || v.dataset.mobile);
   v.src = pick();
   v.addEventListener('loadeddata', () => stage.classList.add('ready'), {once: true});
@@ -575,19 +681,35 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   }
   function loop(){
     raf = 0; if (state !== 'playing') return;
-    ui(v.duration ? v.currentTime / v.duration : 0);
+    let t;
+    if (fb){ t = Math.min(1, (performance.now() - fbT0) / DUR); showStill(t); if (t >= 1){ ui(1); finish(); return; } }
+    else {
+      t = v.duration ? v.currentTime / v.duration : 0;
+      // hlídač: když se video 2,5 s nepohne (nenačte se, zasekne se), přejde se na snímky
+      const now = performance.now();
+      if (v.currentTime !== lastT){ lastT = v.currentTime; lastProg = now; }
+      else if (now - lastProg > 2500 && !v.ended){ toFallback(); }
+    }
+    ui(t);
     raf = requestAnimationFrame(loop);
   }
+  let byTap = false;
   function start(){
     if (state !== 'idle' || root.classList.contains('loading')) return;
     state = 'playing'; guard(true); root.classList.add('playing'); skip.hidden = false; if (playBtn) playBtn.hidden = true;
     scrollTo(0, 0);
+    lastT = -1; lastProg = performance.now();
+    if (fb || broken){ fb = false; toFallback(); fbT0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop); return; }
     try { v.currentTime = 0; } catch(e){}
+    const tap = byTap;
     const pr = v.play();
     // prohlížeč přehrání odmítl (např. úsporný režim iPhonu): zkusí se znovu při dalším ťuknutí
     // prohlížeč přehrání odmítl (posun prstem není pro telefon „ťuknutí“): stránku odemknout, aby se nezasekla,
     // a upozornit na ikonu se šipkou; ťuknutí na ni přehrání vždy povolí
     if (pr && pr.catch) pr.catch(() => {
+      if (state !== 'playing' || fb) return;
+      // odmítnuto i po ťuknutí na ikonu: místo videa snímky
+      if (tap){ toFallback(); return; }
       refused = true; state = 'idle'; guard(false); root.classList.remove('playing'); skip.hidden = true; ui(0);
       if (playBtn){ playBtn.hidden = false; playBtn.classList.remove('hint'); void playBtn.offsetWidth; playBtn.classList.add('hint'); }
     });
@@ -597,7 +719,8 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     if (state === 'done') return;
     state = 'done'; guard(false); root.classList.remove('playing'); skip.hidden = true; if (playBtn) playBtn.hidden = true; upBtn.hidden = false;
     // po dohrání zůstává video na posledním snímku samo; posunout jen při přeskočení
-    v.pause(); if (!v.ended && v.duration) v.currentTime = Math.max(0, v.duration - 0.05);
+    if (fb) showStill(1);
+    else { v.pause(); if (!v.ended && v.duration) v.currentTime = Math.max(0, v.duration - 0.05); }
     ui(1);
   }
   v.addEventListener('ended', finish);
@@ -605,6 +728,7 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   // šipka nahoru: níž na stránce plynule nahoru, nahoře úvod zpět na začátek (šipkou dolů jde přehrát znovu)
   function reset(){
     state = 'idle'; refused = false; guard(true); v.pause(); try { v.currentTime = 0; } catch(e){}
+    if (fb) stills.forEach(im => im.classList.remove('on'));
     upBtn.hidden = true; if (playBtn) playBtn.hidden = false; last.clear(); ui(0);
   }
   upBtn.addEventListener('click', () => {
@@ -634,7 +758,7 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   };
   // ťuknutí je pro prohlížeč výslovná akce uživatele: tady projde přehrání, které předtím odmítl
   // ťuknutí na ikonu se šipkou: přehrát celou animaci (i po předchozím odmítnutí)
-  if (playBtn) playBtn.addEventListener('click', () => { if (state === 'idle'){ refused = false; start(); } });
+  if (playBtn) playBtn.addEventListener('click', () => { if (state === 'idle'){ refused = false; byTap = true; start(); byTap = false; } });
   addEventListener('keydown', e => {
     const k = e.key, down = k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'End';
     if (state === 'playing' && (down || k === 'ArrowUp' || k === 'PageUp' || k === 'Home')){ e.preventDefault(); return; }
@@ -662,7 +786,7 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   const lede = sec.querySelector('.svc-head .lede');
   const stageEl = sec.querySelector('.svc-stage');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const mobile = matchMedia('(max-width: 860px)');
+  const mobile = matchMedia('(max-width: 700px)');
   const START = 0.06, GAP = 0.24, RUN = 0.22;     // poslední okno dojede v 0,76, pak se pokračuje dál
   let raf = 0, inView = false; const last = [];
 
@@ -766,6 +890,17 @@ footer .credit:hover{opacity:1;color:var(--mist)}
       panel.replaceChildren(f);
     });
   });
+})();
+
+// menu v hlavičce: rozbalit / zavřít (klik mimo, výběr položky, Escape)
+(() => {
+  const menu = document.getElementById('menu'), btn = document.getElementById('menuBtn');
+  if (!menu || !btn) return;
+  const set = open => { menu.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); };
+  btn.addEventListener('click', e => { e.stopPropagation(); set(!menu.classList.contains('open')); });
+  menu.querySelector('.menu-list').addEventListener('click', e => { if (e.target.closest('a')) set(false); });
+  document.addEventListener('click', e => { if (!menu.contains(e.target)) set(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')){ set(false); btn.focus(); } });
 })();
 
 // členství: výběr frekvence propisuje cenu i poptávku (ceny jsou v administraci, blok Měsíční členství)

@@ -87,8 +87,9 @@
     return `<section class="hero"${idAttr(b, 'uvod')} aria-label="Úvod">
   <div class="stage" id="stage">
     <img class="poster" src="${esc(b.poster)}" alt="${esc(b.poster_alt)}" fetchpriority="high">
-    <video class="hero-video" id="heroVideo" muted playsinline preload="auto" aria-hidden="true" tabindex="-1"
-      data-desktop="${esc(b.video)}" data-mobile="${esc(b.video_mobile)}"></video>
+    <video class="hero-video" id="heroVideo" muted playsinline webkit-playsinline x5-playsinline disablepictureinpicture disableremoteplayback preload="auto" aria-hidden="true" tabindex="-1"
+      data-desktop="${esc(b.video)}" data-mobile="${esc(b.video_mobile)}"
+      data-stills-desktop="${esc(b.stills || HERO_STILLS)}pc-" data-stills-mobile="${esc(b.stills || HERO_STILLS)}mobil-"></video>
     <div class="shade"></div>
     <div class="dim" id="dim"></div>
 
@@ -140,26 +141,51 @@ ${chapters}
   </div>
 </section>`;
 
-  R.compare = (b, ctx) => `<section class="block light compare"${idAttr(b)}${ctx.pad} aria-label="${esc(plain(b.ours_title))} a ${esc(plain(b.theirs_title))}">
-  <div class="wrap cmp">
-    <div class="cmp-col cmp-cw">
-      <h3 class="cmp-h">${tx(b.ours_title)}</h3>
-      <ul>${list(b.ours).map((x) => `
-        <li>${icon('check', 'ic')}<span>${tx(x.text)}</span></li>`).join('')}
-      </ul>
+  // záložní snímky úvodu (zařízení, kde se video nespustí): <složka>pc-1..4.webp a mobil-1..4.webp
+  const HERO_STILLS = '/img/hero-fallback/';
+
+  // srovnání Car Washiess × samoobslužná myčka: tabulka po kritériích, náš sloupec zvýrazněný
+  R.compare = (b, ctx) => {
+    const rows = list(b.rows).filter((r) => has(r.criterion) || has(r.ours) || has(r.theirs));
+    const no = '<svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg>';
+    return `<section class="block light compare"${idAttr(b)}${ctx.pad}>
+  <div class="wrap">
+    <div class="sec-intro">
+      <div>
+        ${eyebrow(b.eyebrow)}
+        <h2 class="title">${tx(b.title)}</h2>
+      </div>
+      ${has(b.lead) ? `<p class="lede">${tx(b.lead)}</p>` : ''}
     </div>
-    <div class="cmp-col cmp-vap">
-      <h3 class="cmp-h">${tx(b.theirs_title)}</h3>
-      <ul>${list(b.theirs).map((x) => `
-        <li><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg><span>${tx(x.text)}</span></li>`).join('')}
-      </ul>
+    <div class="vs" role="table" aria-label="${esc(plain(b.ours_title))} a ${esc(plain(b.theirs_title))}">
+      <div class="vs-row vs-head" role="row">
+        <span class="vs-k" role="columnheader"></span>
+        <div class="vs-cw" role="columnheader"><span class="vs-name">${tx(b.ours_title)}</span></div>
+        <div class="vs-vap" role="columnheader"><span class="vs-badge" aria-hidden="true">VS</span><span class="vs-name">${tx(b.theirs_title)}</span></div>
+      </div>${rows.map((r, i) => `
+      <div class="vs-row${i === rows.length - 1 ? ' last' : ''}" role="row">
+        <div class="vs-k" role="rowheader">${tx(r.criterion)}</div>
+        <div class="vs-cw" role="cell">${icon('check', 'ic')}<span>${tx(r.ours)}</span></div>
+        <div class="vs-vap" role="cell">${no}<span>${tx(r.theirs)}</span></div>
+      </div>`).join('')}
     </div>
+    ${has(b.button) ? `<p class="vs-cta"><a class="btn" href="${esc(b.button_link || '#clenstvi')}">${tx(b.button)} ${arr}</a></p>` : ''}
   </div>
 </section>`;
+  };
 
   // vybraný tarif členství (výchozí): použije ho i souhrn v poptávce
   const plans = (b) => list(b && b.plans).filter((p) => +p.count > 0);
   const chosen = (b) => { const ps = plans(b); return ps.find((p) => +p.count === +b.default_plan) || ps[0]; };
+  // cena za jedno mytí spočítaná přesně z měsíční ceny (bez zaokrouhlení): 1 399 / 2 = 699,50 Kč
+  const perWash = (p) => {
+    const price = parseFloat(String(p.price || '').replace(/[\s\u00A0]/g, '').replace(',', '.')), n = +p.count;
+    if (!(price > 0) || !(n > 0)) return '';
+    const v = price / n, whole = Math.abs(v - Math.round(v)) < 1e-9;
+    return new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(v);
+  };
+  // řádek pod cenou: vlastní text z administrace, jinak „2× mytí měsíčně · 699,50 Kč za mytí“
+  const planNote = (p) => plain(p.note) || (perWash(p) ? `${+p.count}× mytí měsíčně · ${perWash(p)} Kč za mytí` : '');
   const planLabel = (b, p) => `${plain(b.plan_name) ? plain(b.plan_name) + ' · ' : ''}${+p.count}×${NB}měsíčně`;
 
   R.membership = (b, ctx) => {
@@ -177,7 +203,7 @@ ${chapters}
       <div>
         <div class="m-q" id="freq-label">${tx(b.question)}</div>
         <div class="freq" role="group" aria-labelledby="freq-label" data-plan="${esc(plain(b.plan_name))}" data-per="${esc(plain(b.per_month))}">${ps.map((p) => `
-          <button type="button" data-n="${+p.count}" data-price="${ty(p.price)}" data-note="${ty(p.note)}" data-desc="${ty(p.description)}" aria-pressed="${p === cur}"><b>${+p.count}×</b><small>${ty(p.price + ' Kč')}</small></button>`).join('')}
+          <button type="button" data-n="${+p.count}" data-price="${ty(p.price)}" data-note="${ty(planNote(p))}" data-desc="${ty(p.description)}" aria-pressed="${p === cur}"><b>${+p.count}×</b><small>${ty(p.price + ' Kč')}</small></button>`).join('')}
         </div>
         <div class="m-chosen">
           ${eyebrow(b.chosen_label)}
@@ -188,7 +214,7 @@ ${chapters}
       <div class="price-card" aria-live="polite">
         <div class="price-card__top"><span>${tx(b.card_left)}</span><span>${tx(b.card_right)}</span></div>
         <div class="price"><strong id="price">${ty(cur.price)}</strong><em>Kč</em><small>${ty(b.per_month)}</small></div>
-        <div class="price-note" id="price-note">${ty(cur.note)}</div>
+        <div class="price-note" id="price-note">${ty(planNote(cur))}</div>
         <ul class="checks">${list(b.checks).map((c) => `
           <li>${icon('check', 'ic')}${tx(c.text)}</li>`).join('')}
         </ul>
