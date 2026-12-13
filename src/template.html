@@ -534,10 +534,6 @@ html.loading .top .brand{transform:translateX(calc(100% + 60px));opacity:0}
 .why-grid p,.light .ti p,.light .gal figcaption{color:var(--mist)}
 .light .ref{background:var(--panel);border-color:var(--line-d);border-top-color:var(--gold)}
 .light .ref figcaption span span{color:var(--mist)}
-.legal .legal-date{color:var(--mist)}
-.legal-toc{background:var(--panel);border-color:var(--line-d)}
-.legal a{color:var(--wet)}
-.legal p,.legal li{color:#C9D6D7}
 
 /* text z administrace s vlastním vzhledem */
 cms-t{display:inline}
@@ -590,17 +586,17 @@ footer .credit:hover{opacity:1;color:var(--mist)}
 @media (max-width:700px){footer .credit{margin-left:0}}
 
 /* stránka Ochrana osobních údajů a cookies */
-.legal{padding-top:calc(150px + env(safe-area-inset-top,0px))}
+.legal{padding-top:calc(150px + env(safe-area-inset-top,0px));color:#fff}
 .legal .wrap{max-width:760px}
 .legal h1{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:clamp(32px,5vw,54px);line-height:1.1;margin:0}
-.legal .legal-date{margin:22px 0 0;color:#5A6B6D;font-size:15px}
-.legal .legal-intro{margin:24px 0 0;font-size:19px;line-height:1.6}
-.legal-toc{margin:40px 0 8px;padding:24px 28px;background:#fff;border:1px solid rgba(7,16,18,.12);border-radius:18px}
+.legal .legal-date{margin:22px 0 0;color:#B8C4C5;font-size:15px}
+.legal .legal-intro{margin:24px 0 0;font-size:19px;line-height:1.6;color:#fff}
+.legal-toc{margin:40px 0 8px;padding:24px 28px;background:var(--panel);border:1px solid var(--line-d);border-radius:18px;color:#fff}
 .legal-toc ol{margin:0;padding-left:20px;display:grid;gap:6px}
-.legal a{color:var(--ink);text-decoration-color:var(--gold);text-underline-offset:3px}
+.legal a{color:#fff;text-decoration-color:var(--gold);text-underline-offset:3px}
 .legal section{scroll-margin-top:96px}
-.legal h2{font-family:var(--display);font-stretch:112%;font-size:clamp(23px,3vw,29px);line-height:1.2;margin:56px 0 16px}
-.legal p,.legal li{color:#2A3739;font-size:17px;line-height:1.65}
+.legal h2{font-family:var(--display);font-stretch:112%;font-size:clamp(23px,3vw,29px);line-height:1.2;margin:56px 0 16px;color:#fff}
+.legal p,.legal li{color:#fff;font-size:17px;line-height:1.65}
 .legal p{margin:0 0 14px}
 .legal ul{margin:0 0 14px;padding-left:22px}
 .legal li{margin:4px 0}
