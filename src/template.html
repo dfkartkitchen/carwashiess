@@ -106,6 +106,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .stage .still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.04);transition:opacity .6s ease,transform 2.4s ease-out}
 .stage .still.on{opacity:1;transform:none}
 .stage.fb .hero-video{display:none}
+/* načítání videa (pomalé připojení): kroužek uprostřed, úvod počká */
+.stage .spin{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;z-index:3;
+  border:2px solid rgba(201,164,106,.25);border-top-color:var(--gold);opacity:0;transition:opacity .3s;pointer-events:none}
+.stage.buffering .spin{opacity:1;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 @media (max-aspect-ratio:1/1){.stage .still{object-fit:contain;object-position:50% 44%}}
 @media (max-aspect-ratio:1/1){.stage .hero-video,.stage .poster{object-fit:contain;object-position:50% 44%}}
 html.playing,html.playing body{overflow:hidden;overscroll-behavior:none}
@@ -665,21 +670,36 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   const DUR = 6000, STILL_AT = [0, 0.29, 0.58, 0.88];
   let fb = false, fbT0 = 0, broken = false, stills = [], lastT = -1, lastProg = 0;
   v.muted = true; v.defaultMuted = true;
+  let stillsReady = null;
   function makeStills(){
-    if (stills.length) return;
+    if (stills.length) return stillsReady;
     const base = portrait.matches ? v.dataset.stillsMobile : v.dataset.stillsDesktop;
     stills = [1,2,3,4].map(n => { const im = new Image(); im.className = 'still'; im.alt = ''; im.decoding = 'async'; im.src = base + n + '.webp';
       stage.insertBefore(im, v.nextSibling); return im; });
+    stillsReady = Promise.all(stills.map(im => (im.decode ? im.decode() : Promise.resolve()).catch(() => {})));
+    return stillsReady;
   }
+  const spin = document.createElement('div'); spin.className = 'spin'; stage.appendChild(spin);
+  const buffering = on => stage.classList.toggle('buffering', on);
+  // video je celé stažené (pak se už nezasekne kvůli síti)
+  const full = () => { try { const b = v.buffered; return v.duration > 0 && b.length && b.end(b.length - 1) >= v.duration - 0.15; } catch(e){ return false; } };
+  let heroReady = false;
+  const markReady = () => { if (heroReady) return; heroReady = true; document.dispatchEvent(new Event('heroready')); setTimeout(makeStills, 300); };
+  ['progress', 'canplaythrough', 'loadeddata'].forEach(ev => v.addEventListener(ev, () => { if (full()) markReady(); }));
+  setTimeout(markReady, 9000);   // ani na pomalé síti neblokovat zbytek stránky
   function showStill(t){
     let k = -1; STILL_AT.forEach((a,i) => { if (t >= a) k = i; });
     stills.forEach((im,i) => im.classList.toggle('on', i === k));
   }
+  // přepnutí na snímky: hodiny se rozběhnou, až jsou snímky načtené (jinak by byl vidět jen plakát)
+  let fbWait = false;
   function toFallback(){
     if (fb) return;
-    fb = true; makeStills(); stage.classList.add('fb'); try { v.pause(); } catch(e){}
+    fb = true; fbWait = true; gate = false; try { v.pause(); } catch(e){}
     const t = state === 'playing' && v.duration ? Math.min(.95, v.currentTime / v.duration) : 0;
-    fbT0 = performance.now() - t * DUR;
+    buffering(true);
+    const go = () => { if (!fbWait) return; fbWait = false; buffering(false); stage.classList.add('fb'); fbT0 = performance.now() - t * DUR; };
+    makeStills().then(go); setTimeout(go, 6000);
     if (state === 'playing' && !raf) raf = requestAnimationFrame(loop);
   }
   v.addEventListener('error', () => { broken = true; });
@@ -715,19 +735,27 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   }
   function loop(){
     raf = 0; if (state !== 'playing') return;
-    let t;
-    if (fb){ t = Math.min(1, (performance.now() - fbT0) / DUR); showStill(t); if (t >= 1){ ui(1); finish(); return; } }
-    else {
+    let t; const now = performance.now();
+    if (fb){
+      if (fbWait){ raf = requestAnimationFrame(loop); return; }
+      t = Math.min(1, (now - fbT0) / DUR); showStill(t); if (t >= 1){ ui(1); finish(); return; }
+    } else if (gate){
+      // video se ještě stahuje: úvod počká na začátku (kroužek), pak se přehraje bez zaseknutí
+      t = 0;
+      if (full() || (v.readyState >= 4 && now - gateT0 > 2500)){ gate = false; buffering(false); try { v.currentTime = 0; } catch(e){} lastProg = now; v.play().catch(() => toFallback()); }
+      else if (now - gateT0 > 12000){ toFallback(); }
+    } else {
       t = v.duration ? v.currentTime / v.duration : 0;
-      // hlídač: když se video 2,5 s nepohne (nenačte se, zasekne se), přejde se na snímky
-      const now = performance.now();
+      // hlídač: video stojí – kvůli síti (čeká na data) až 8 s s kroužkem, jinak po 2,5 s snímky
+      const waitingNet = v.readyState < 3;
+      buffering(waitingNet && now - lastProg > 400);
       if (v.currentTime !== lastT){ lastT = v.currentTime; lastProg = now; }
-      else if (now - lastProg > 2500 && !v.ended){ toFallback(); }
+      else if (!v.ended && now - lastProg > (waitingNet ? 8000 : 2500)){ toFallback(); }
     }
     ui(t);
     raf = requestAnimationFrame(loop);
   }
-  let byTap = false;
+  let byTap = false, gate = false, gateT0 = 0;
   function start(){
     if (state !== 'idle' || root.classList.contains('loading')) return;
     state = 'playing'; guard(true); root.classList.add('playing'); skip.hidden = false; if (playBtn) playBtn.hidden = true;
@@ -736,7 +764,11 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     if (fb || broken){ fb = false; toFallback(); fbT0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop); return; }
     try { v.currentTime = 0; } catch(e){}
     const tap = byTap;
+    // není-li video ještě celé stažené, spustí se hned (kvůli ťuknutí) a zastaví, dokud se nedostáhne
+    gate = !full(); gateT0 = performance.now();
     const pr = v.play();
+    if (gate && pr && pr.then) pr.then(() => { if (gate){ v.pause(); buffering(true); } });
+    else if (gate){ v.pause(); buffering(true); }
     // prohlížeč přehrání odmítl (např. úsporný režim iPhonu): zkusí se znovu při dalším ťuknutí
     // prohlížeč přehrání odmítl (posun prstem není pro telefon „ťuknutí“): stránku odemknout, aby se nezasekla,
     // a upozornit na ikonu se šipkou; ťuknutí na ni přehrání vždy povolí
@@ -753,7 +785,8 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     if (state === 'done') return;
     state = 'done'; guard(false); root.classList.remove('playing'); skip.hidden = true; if (playBtn) playBtn.hidden = true; upBtn.hidden = false;
     // po dohrání zůstává video na posledním snímku samo; posunout jen při přeskočení
-    if (fb) showStill(1);
+    gate = false; fbWait = false; buffering(false);
+    if (fb){ stage.classList.add('fb'); showStill(1); }
     else { v.pause(); if (!v.ended && v.duration) v.currentTime = Math.max(0, v.duration - 0.05); }
     ui(1);
   }
@@ -882,8 +915,11 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     load(); v.muted = true;
     const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});
   };
+  // stahovat až po videu úvodu, ať si na pomalé síti nekonkurují
+  let heroDone = !document.getElementById('heroVideo');
+  document.addEventListener('heroready', () => { heroDone = true; if (inView) tryPlay(); }, {once: true});
   const unlock = () => {
-    if (!v || unlocked || reduced) return;
+    if (!v || unlocked || reduced || !heroDone) return;
     load(); v.muted = true;
     const pr = v.play();
     const ok = () => { unlocked = true; if (!inView) v.pause(); off(); };
@@ -897,7 +933,7 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     v.addEventListener('canplay', tryPlay);
     v.addEventListener('loadeddata', tryPlay);
     // načíst s předstihem (dvě výšky obrazovky), ať je video připravené, než se k němu dojede
-    new IntersectionObserver(([e]) => { if (e.isIntersecting) load(); }, {rootMargin:'200% 0px'}).observe(sec);
+    new IntersectionObserver(([e]) => { if (e.isIntersecting && (heroDone || inView)) load(); }, {rootMargin:'200% 0px'}).observe(sec);
   }
   new IntersectionObserver(([e]) => {
     inView = e.isIntersecting;
