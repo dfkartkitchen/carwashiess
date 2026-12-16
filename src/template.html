@@ -61,6 +61,11 @@ html.loading,html.loading body{overflow:hidden}
 .tap .dot{position:relative;width:10px;height:10px;border-radius:50%;background:#E3C893}
 .tap .dot::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid #E3C893;animation:ping 1.8s ease-out infinite}
 .tap .m{display:none}
+.tap .p{display:none;font-variant-numeric:tabular-nums}
+/* úvodní video se stahuje během ticketu: místo výzvy „Ťukněte“ průběh; ťuknutí se zapamatuje a ticket se otevře, až je video připravené */
+.loader.prep .tap .t,.loader.prep .tap .m{display:none}
+.loader.prep .tap .p{display:inline}
+.loader.prep .tap .dot::after{animation-duration:1s}
 @media (hover:hover) and (pointer:fine){.tap .t{display:none}.tap .m{display:inline}}
 @keyframes tap-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes ping{from{transform:scale(.4);opacity:1}to{transform:scale(1.6);opacity:0}}
@@ -684,7 +689,7 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   let blobReady = false;
   const full = () => { if (blobReady && v.readyState >= 3) return true; try { const b = v.buffered; return v.duration > 0 && b.length && b.end(b.length - 1) >= v.duration - 0.15; } catch(e){ return false; } };
   let heroReady = false;
-  const markReady = () => { if (heroReady) return; heroReady = true; document.dispatchEvent(new Event('heroready')); setTimeout(makeStills, 300); };
+  const markReady = () => { if (heroReady) return; heroReady = true; document.documentElement.dataset.heroReady = '1'; document.dispatchEvent(new Event('heroready')); setTimeout(makeStills, 300); };
   ['progress', 'canplaythrough', 'loadeddata'].forEach(ev => v.addEventListener(ev, () => { if (full()) markReady(); }));
   setTimeout(markReady, 9000);   // ani na pomalé síti neblokovat zbytek stránky
   function showStill(t){
@@ -731,7 +736,7 @@ footer .credit:hover{opacity:1;color:var(--mist)}
       const rd = r.body.getReader(), parts = []; let got = 0;
       const pump = () => rd.read().then(({done, value}) => {
         if (done) return new Blob(parts, {type: r.headers.get('content-type') || 'video/mp4'});
-        parts.push(value); got += value.length; loadPct = Math.min(99, Math.round(got / total * 100)); return pump();
+        parts.push(value); got += value.length; const pc = Math.min(99, Math.round(got / total * 100)); if (pc !== loadPct){ loadPct = pc; document.dispatchEvent(new CustomEvent('heroprogress', {detail: pc})); } return pump();
       });
       return pump();
     }).then(b => {
@@ -742,7 +747,8 @@ footer .credit:hover{opacity:1;color:var(--mist)}
       // přepnout na data z paměti, když se nepřehrává (nebo když úvod čeká na stažení)
       if ((state === 'idle' || (state === 'playing' && gate)) && !fb){ v.preload = 'auto'; v.src = blobUrl; v.load(); blobReady = true; }
       else if (state === 'done'){ blobReady = true; }
-    }).catch(e => { fetching = false; dbg('stažení videa selhalo: ' + e); if (!v.getAttribute('src')){ v.src = src; v.load(); } });
+    }).catch(e => { fetching = false; dbg('stažení videa selhalo: ' + e); markReady();   // ticket nečeká zbytečně, přehraje se záloha
+      if (!v.getAttribute('src')){ v.src = src; v.load(); } });
   }
   function setSrc(){
     const src = pick(); blobReady = false;
@@ -1047,7 +1053,17 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   const T = document.getElementById('ticket');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let done = false;
-  const enter = () => { if (done) return; done = true;
+  // počkat na stažení úvodního videa (nejvýš 10 s), ať je animace po otevření ticketu hned připravená
+  const P = L.querySelector('.tap .p');
+  let prep = !!document.getElementById('heroVideo') && !reduced && !document.documentElement.dataset.heroReady, queued = false;
+  const ready = () => { if (!prep) return; prep = false; L.classList.remove('prep'); if (queued) enter(); };
+  if (prep){
+    L.classList.add('prep');
+    document.addEventListener('heroprogress', e => { if (P) P.textContent = 'Připravujeme… ' + e.detail + ' %'; });
+    document.addEventListener('heroready', ready, {once: true});
+    setTimeout(ready, 10000);
+  }
+  const enter = () => { if (done) return; if (prep){ queued = true; return; } done = true;
     // odkaz na sekci (např. /#rezervace): po ticketu rovnou na ni, jinak na začátek
     const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
     if (target && target.id !== 'uvod') requestAnimationFrame(() => target.scrollIntoView({behavior: 'instant'}));
