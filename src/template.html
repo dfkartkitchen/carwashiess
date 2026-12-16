@@ -110,6 +110,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .stage .spin{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;z-index:3;
   border:2px solid rgba(201,164,106,.25);border-top-color:var(--gold);opacity:0;transition:opacity .3s;pointer-events:none}
 .stage.buffering .spin{opacity:1;animation:spin .9s linear infinite}
+.stage .spin-pct{position:absolute;left:0;right:0;top:calc(50% + 38px);z-index:3;text-align:center;font-size:13px;letter-spacing:.06em;color:var(--gold-l);opacity:0;transition:opacity .3s;pointer-events:none}
+.stage.buffering .spin-pct:not(:empty){opacity:1}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (max-aspect-ratio:1/1){.stage .still{object-fit:contain;object-position:50% 44%}}
 @media (max-aspect-ratio:1/1){.stage .hero-video,.stage .poster{object-fit:contain;object-position:50% 44%}}
@@ -676,9 +678,11 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     return stillsReady;
   }
   const spin = document.createElement('div'); spin.className = 'spin'; stage.appendChild(spin);
+  const pctEl = document.createElement('div'); pctEl.className = 'spin-pct'; stage.appendChild(pctEl);
   const buffering = on => stage.classList.toggle('buffering', on);
   // video je celé stažené (pak se už nezasekne kvůli síti)
-  const full = () => { try { const b = v.buffered; return v.duration > 0 && b.length && b.end(b.length - 1) >= v.duration - 0.15; } catch(e){ return false; } };
+  let blobReady = false;
+  const full = () => { if (blobReady && v.readyState >= 3) return true; try { const b = v.buffered; return v.duration > 0 && b.length && b.end(b.length - 1) >= v.duration - 0.15; } catch(e){ return false; } };
   let heroReady = false;
   const markReady = () => { if (heroReady) return; heroReady = true; document.dispatchEvent(new Event('heroready')); setTimeout(makeStills, 300); };
   ['progress', 'canplaythrough', 'loadeddata'].forEach(ev => v.addEventListener(ev, () => { if (full()) markReady(); }));
@@ -705,15 +709,73 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     if (heroUnlocked || state !== 'idle' || fb || broken) return;
     heroUnlocked = true; ['touchend','click'].forEach(ev => removeEventListener(ev, heroUnlock, true));
     const pr = v.play();
-    const back = () => { if (state === 'idle'){ v.pause(); try { v.currentTime = 0; } catch(e){} } };
+    const back = () => { if (state === 'idle'){ v.pause(); try { v.currentTime = 0; } catch(e){} detach(); } };
     if (pr && pr.then) pr.then(back, () => { heroUnlocked = false; ['touchend','click'].forEach(ev => addEventListener(ev, heroUnlock, {capture: true, passive: true})); });
     else back();
   };
   ['touchend','click'].forEach(ev => addEventListener(ev, heroUnlock, {capture: true, passive: true}));
   const pick = () => portrait.matches ? (v.dataset.mobile || v.dataset.desktop) : (v.dataset.desktop || v.dataset.mobile);
-  v.src = pick();
-  v.addEventListener('loadeddata', () => stage.classList.add('ready'), {once: true});
-  portrait.addEventListener?.('change', () => { if (state === 'idle'){ v.src = pick(); } });
+  // Video se stáhne celé předem (fetch → blob) a přehrává se z paměti: telefony (hlavně iPhone) jinak
+  // nestahují dál, když video stojí, a uprostřed přehrávání pak čekají na síť. Bez fetch/blob se použije adresa.
+  let blobUrl = '', blobFor = '', loadPct = 0, fetching = false;
+  // odpojit adresu videa, aby se nestahovalo dvakrát (prvek zůstává „odemčený“ ťuknutím)
+  const detach = () => { if (fetching && !blobReady && v.getAttribute('src') && v.getAttribute('src') !== blobUrl){ v.removeAttribute('src'); v.load(); } };
+  function fetchFull(src){
+    if (!window.fetch || !window.URL || !URL.createObjectURL) return;
+    blobFor = src; fetching = true;
+    fetch(src, {cache: 'force-cache'}).then(r => {
+      if (!r.ok) return Promise.reject(r.status);
+      const total = +r.headers.get('content-length') || 0;
+      if (!total || !r.body || !r.body.getReader) return r.blob();
+      // čtení po částech kvůli procentům u kroužku načítání
+      const rd = r.body.getReader(), parts = []; let got = 0;
+      const pump = () => rd.read().then(({done, value}) => {
+        if (done) return new Blob(parts, {type: r.headers.get('content-type') || 'video/mp4'});
+        parts.push(value); got += value.length; loadPct = Math.min(99, Math.round(got / total * 100)); return pump();
+      });
+      return pump();
+    }).then(b => {
+      if (blobFor !== src || !b.size) return;
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+      blobUrl = URL.createObjectURL(b); loadPct = 100; fetching = false;
+      dbg('video staženo do paměti (' + (b.size/1e6).toFixed(1) + ' MB)');
+      // přepnout na data z paměti, když se nepřehrává (nebo když úvod čeká na stažení)
+      if ((state === 'idle' || (state === 'playing' && gate)) && !fb){ v.preload = 'auto'; v.src = blobUrl; v.load(); blobReady = true; }
+      else if (state === 'done'){ blobReady = true; }
+    }).catch(e => { fetching = false; dbg('stažení videa selhalo: ' + e); if (!v.getAttribute('src')){ v.src = src; v.load(); } });
+  }
+  function setSrc(){
+    const src = pick(); blobReady = false;
+    v.preload = 'metadata'; v.src = src; fetchFull(src);
+  }
+  setSrc();
+  v.addEventListener('loadeddata', () => stage.classList.add('ready'));
+  v.addEventListener('loadeddata', () => { if (full()) markReady(); });
+  portrait.addEventListener?.('change', () => { if (state === 'idle') setSrc(); });
+
+  // ladicí panel: adresa s ?debug ukáže stav videa (na telefonu stačí udělat screenshot, když se něco zasekne)
+  const DEBUG = /[?&]debug\b/.test(location.search);
+  const dlog = [];
+  function dbg(msg){ if (!DEBUG) return; dlog.push(((performance.now()/1000).toFixed(1)) + ' s ' + msg); if (dlog.length > 8) dlog.shift(); }
+  if (DEBUG){
+    const box = document.createElement('pre');
+    box.style.cssText = 'position:fixed;left:8px;top:70px;z-index:99;margin:0;padding:8px 10px;max-width:calc(100vw - 16px);background:rgba(0,0,0,.82);color:#9ef;font:11px/1.35 ui-monospace,monospace;border:1px solid #444;border-radius:8px;pointer-events:none;white-space:pre-wrap';
+    document.body.appendChild(box);
+    ['play','playing','pause','waiting','stalled','suspend','seeked','ended','error','canplay','canplaythrough'].forEach(ev => v.addEventListener(ev, () => dbg('video: ' + ev)));
+    setInterval(() => {
+      let be = 0; try { be = v.buffered.length ? v.buffered.end(v.buffered.length - 1) : 0; } catch(e){}
+      box.textContent = 'stav: ' + state + (fb ? ' · SNÍMKY' : '') + (gate ? ' · čeká na video' : '') + (fbWait ? ' · čeká na snímky' : '')
+        + '\nvideo: ' + (v.currentTime||0).toFixed(2) + ' / ' + (v.duration||0).toFixed(2) + ' s · staženo ' + be.toFixed(2) + ' s'
+        + '\nready ' + v.readyState + ' · net ' + v.networkState + ' · paused ' + v.paused + ' · paměť ' + (blobReady ? 'ano' : 'ne')
+        + '\nsnímků vykresleno ' + frames + (v.getVideoPlaybackQuality ? ' · zahozeno ' + v.getVideoPlaybackQuality().droppedVideoFrames : '')
+        + '\n' + innerWidth + '×' + innerHeight + ' · ' + navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 90)
+        + '\n' + dlog.join('\n');
+    }, 250);
+  }
+  // počítání skutečně vykreslených snímků: pozná zamrzlý obraz, i když čas videa běží dál
+  let frames = 0, lastFrameWall = 0, lastFrameMedia = 0;
+  const rvfc = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+  if (rvfc){ const onF = (now, m) => { frames++; lastFrameWall = performance.now(); lastFrameMedia = m.mediaTime; v.requestVideoFrameCallback(onF); }; v.requestVideoFrameCallback(onF); }
 
   const last = new Map();
   const set = (key, fn, val) => { if (last.get(key) !== val){ last.set(key, val); fn(val); } };
@@ -738,20 +800,23 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     } else if (gate){
       // video se ještě stahuje: úvod počká na začátku (kroužek), pak se přehraje bez zaseknutí
       t = 0;
-      if (full() || (v.readyState >= 4 && now - gateT0 > 2500)){ gate = false; buffering(false); try { v.currentTime = 0; } catch(e){} lastProg = now; v.play().catch(() => toFallback()); }
-      else if (now - gateT0 > 12000){ toFallback(); }
+      if (loadPct > 0 && loadPct < 100) pctEl.textContent = 'Načítám video ' + loadPct + ' %';
+      if (full() || (v.readyState >= 4 && now - gateT0 > 2500)){ gate = false; playT0 = now; lastFrameWall = now; lastFrameMedia = 0; dbg('staženo → přehrávám'); buffering(false); try { v.currentTime = 0; } catch(e){} lastProg = now; const p2 = v.play(); if (p2 && p2.catch) p2.catch(() => toFallback()); }
+      else if (now - gateT0 > 15000){ dbg('stahování trvá → snímky'); toFallback(); }
     } else {
       t = v.duration ? v.currentTime / v.duration : 0;
       // hlídač: video stojí – kvůli síti (čeká na data) až 8 s s kroužkem, jinak po 2,5 s snímky
       const waitingNet = v.readyState < 3;
       buffering(waitingNet && now - lastProg > 400);
       if (v.currentTime !== lastT){ lastT = v.currentTime; lastProg = now; }
-      else if (!v.ended && now - lastProg > (waitingNet ? 8000 : 2500)){ toFallback(); }
+      else if (!v.ended && now - lastProg > (waitingNet ? 8000 : 2500)){ dbg('video stojí → snímky'); toFallback(); }
+      // čas běží, ale nové snímky se nevykreslují (přetížený dekodér, úsporný režim)
+      if (rvfc && !fb && v.currentTime - lastFrameMedia > 0.8 && now - lastFrameWall > 1000 && now - playT0 > 1500){ dbg('obraz zamrzl → snímky'); toFallback(); }
     }
     ui(t);
     raf = requestAnimationFrame(loop);
   }
-  let byTap = false, gate = false, gateT0 = 0;
+  let byTap = false, gate = false, gateT0 = 0, playT0 = 0;
   function start(){
     if (state !== 'idle' || root.classList.contains('loading')) return;
     state = 'playing'; guard(true); root.classList.add('playing'); skip.hidden = false; if (playBtn) playBtn.hidden = true;
@@ -761,15 +826,16 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     try { v.currentTime = 0; } catch(e){}
     const tap = byTap;
     // není-li video ještě celé stažené, spustí se hned (kvůli ťuknutí) a zastaví, dokud se nedostáhne
-    gate = !full(); gateT0 = performance.now();
+    gate = !full(); gateT0 = performance.now(); playT0 = performance.now(); lastFrameWall = playT0; lastFrameMedia = 0;
+    dbg('start' + (gate ? ' (čeká na stažení)' : ''));
     const pr = v.play();
-    if (gate && pr && pr.then) pr.then(() => { if (gate){ v.pause(); buffering(true); } });
-    else if (gate){ v.pause(); buffering(true); }
+    if (gate){ buffering(true); if (pr && pr.then) pr.then(() => { if (gate){ v.pause(); detach(); } }, () => {}); else { v.pause(); detach(); } }
     // prohlížeč přehrání odmítl (např. úsporný režim iPhonu): zkusí se znovu při dalším ťuknutí
     // prohlížeč přehrání odmítl (posun prstem není pro telefon „ťuknutí“): stránku odemknout, aby se nezasekla,
     // a upozornit na ikonu se šipkou; ťuknutí na ni přehrání vždy povolí
-    if (pr && pr.catch) pr.catch(() => {
-      if (state !== 'playing' || fb) return;
+    if (pr && pr.catch) pr.catch(e => {
+      // přerušení kvůli přepnutí na video v paměti (nebo čekání na stažení) není odmítnutí
+      if (state !== 'playing' || fb || gate || (e && e.name === 'AbortError')) return;
       // odmítnuto i po ťuknutí na ikonu: místo videa snímky
       if (tap){ toFallback(); return; }
       refused = true; state = 'idle'; guard(false); root.classList.remove('playing'); skip.hidden = true; ui(0);
@@ -790,7 +856,9 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   skip.addEventListener('click', finish);
   // šipka nahoru: níž na stránce plynule nahoru, nahoře úvod zpět na začátek (šipkou dolů jde přehrát znovu)
   function reset(){
-    state = 'idle'; refused = false; guard(true); v.pause(); try { v.currentTime = 0; } catch(e){}
+    state = 'idle'; refused = false; guard(true); v.pause();
+    if (blobUrl && v.src !== blobUrl && !fb){ v.src = blobUrl; v.load(); blobReady = true; }
+    try { v.currentTime = 0; } catch(e){}
     if (fb) stills.forEach(im => im.classList.remove('on'));
     upBtn.hidden = true; if (playBtn) playBtn.hidden = false; last.clear(); ui(0);
   }
