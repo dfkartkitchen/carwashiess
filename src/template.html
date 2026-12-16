@@ -746,7 +746,8 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   }
   function setSrc(){
     const src = pick(); blobReady = false;
-    v.preload = 'metadata'; v.src = src; fetchFull(src);
+    // preload none: přehrávač nic nestahuje, dokud video nestahuje celé do paměti (rychlost se nedělí)
+    v.preload = 'none'; v.src = src; fetchFull(src);
   }
   setSrc();
   v.addEventListener('loadeddata', () => stage.classList.add('ready'));
@@ -829,7 +830,9 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     gate = !full(); gateT0 = performance.now(); playT0 = performance.now(); lastFrameWall = playT0; lastFrameMedia = 0;
     dbg('start' + (gate ? ' (čeká na stažení)' : ''));
     const pr = v.play();
-    if (gate){ buffering(true); if (pr && pr.then) pr.then(() => { if (gate){ v.pause(); detach(); } }, () => {}); else { v.pause(); detach(); } }
+    // čekání na stažení: play() výše jen odemkne přehrávání (gesto), přehrávač se hned odpojí od sítě,
+    // aby video nestahoval souběžně se stahováním do paměti (na slabém signálu by se rychlost dělila)
+    if (gate){ buffering(true); if (pr && pr.catch) pr.catch(() => {}); v.pause(); detach(); }
     // prohlížeč přehrání odmítl (např. úsporný režim iPhonu): zkusí se znovu při dalším ťuknutí
     // prohlížeč přehrání odmítl (posun prstem není pro telefon „ťuknutí“): stránku odemknout, aby se nezasekla,
     // a upozornit na ikonu se šipkou; ťuknutí na ni přehrání vždy povolí
@@ -1000,14 +1003,16 @@ footer .credit:hover{opacity:1;color:var(--mist)}
     new IntersectionObserver(([e]) => { if (e.isIntersecting && (heroDone || inView)) load(); }, {rootMargin:'200% 0px'}).observe(sec);
   }
   new IntersectionObserver(([e]) => {
-    inView = e.isIntersecting;
+    // sekce začíná přesně na spodní hraně obrazovky: pouhý dotyk hran se nepočítá (jinak by se video
+    // služeb stahovalo hned při otevření stránky souběžně s úvodem)
+    inView = e.isIntersecting && e.intersectionRatio > 0;
     // zdroj nastavit i tady: při skoku (odkaz v menu) se oba hlídače spustí naráz a pořadí není jisté
     if (v){
       if (inView && !reduced){ tryPlay(); if (!watch) watch = setInterval(() => { if (v.paused) tryPlay(); }, 1200); }
       else { v.pause(); clearInterval(watch); watch = 0; }
     }
     if (inView) kick();
-  }).observe(sec);
+  }, {threshold: [0, 0.001]}).observe(sec);
   document.addEventListener('visibilitychange', () => { if (!v) return; if (document.hidden) v.pause(); else tryPlay(); });
 
   if (reduced) return;
