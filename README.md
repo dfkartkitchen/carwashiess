@@ -2,7 +2,7 @@
 
 Jednostránkový web Car Washiess (ruční mytí a detailing u zákazníka) se vstupním ticketem, videem mytí v úvodu a administrací (Decap CMS). Postaveno podle postupu DFK Studia (starter `dfkartkitchen/dfkstudio`).
 
-> **Dočasná adresa:** web zatím běží na `https://carwashiess.netlify.app`. Po připojení vlastní domény ji změňte na **čtyřech místech**: `SITE_URL` v `build.js`, `SITE_URL` v `src/render.js` (stránka Ochrana údajů), `<link rel="canonical">` v `src/template.html` a `site_url` + `display_url` v `admin/config.yml`.
+> **Adresa webu:** `https://carwashiess.eu` (DNS u Wedosu: A `@` → `75.2.60.5`, CNAME `www` → `carwashiess-pkn6.netlify.app.`; projekt Netlify `carwashiess-pkn6` na účtu klienta). Adresa je na **čtyřech místech**: `SITE_URL` v `build.js`, `SITE_URL` v `src/render.js` (stránka Ochrana údajů), `<link rel="canonical">` v `src/template.html` a `site_url` + `display_url` v `admin/config.yml`. Staré adresy `*.netlify.app` přesměrovává `netlify.toml` (301) na doménu.
 
 ## Jak to funguje
 

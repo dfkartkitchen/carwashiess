@@ -4,3 +4,22 @@
 
 [build.environment]
   NODE_VERSION = "20"
+
+# Stará adresa na Netlify → doména (jen produkční adresa; náhledy deploy-preview-… zůstávají)
+[[redirects]]
+  from = "https://carwashiess-pkn6.netlify.app/*"
+  to = "https://carwashiess.eu/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://carwashiess.netlify.app/*"
+  to = "https://carwashiess.eu/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://carwashess.netlify.app/*"
+  to = "https://carwashiess.eu/:splat"
+  status = 301
+  force = true

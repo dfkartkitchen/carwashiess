@@ -8,7 +8,7 @@
   const list = (a) => (Array.isArray(a) ? a : []);
 
   // dočasná adresa webu na Netlify, po připojení domény změnit (viz README)
-  const SITE_URL = 'https://carwashiess.netlify.app';
+  const SITE_URL = 'https://carwashiess.eu';
 
   // Text z administrace: buď prostý řetězec, nebo {text, color, font, size, bold, italic, underline}.
   // Nevyplněný vzhled = podle designu webu.

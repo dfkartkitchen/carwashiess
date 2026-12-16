@@ -84,7 +84,7 @@ fs.writeFileSync(path.join(DIST, 'ochrana-udaju', 'index.html'), versionFonts(re
 for (const f of ['favicon.ico', 'apple-touch-icon.png']) fs.copyFileSync(path.join(ROOT, f), path.join(DIST, f));
 // pro vyhledávače: povolené procházení (kromě administrace) a mapa webu
 // dočasná adresa na Netlify, po připojení domény změnit (viz README)
-const SITE_URL = 'https://carwashiess.netlify.app';
+const SITE_URL = 'https://carwashiess.eu';
 fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nDisallow: /admin/\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

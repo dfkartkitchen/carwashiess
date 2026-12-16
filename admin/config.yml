@@ -14,8 +14,8 @@ publish_mode: editorial_workflow
 
 locale: cs
 # dočasná adresa na Netlify, po připojení domény změnit (viz README)
-site_url: https://carwashiess.netlify.app
-display_url: https://carwashiess.netlify.app
+site_url: https://carwashiess.eu
+display_url: https://carwashiess.eu
 logo_url: /img/logo-car-washiess.webp
 
 # nahrané obrázky se ukládají sem
