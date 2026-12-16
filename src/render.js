@@ -248,9 +248,12 @@ ${chapters}
     </div>${sum}
     <div class="book-panel" data-src="${ok ? esc(url) : ''}">
       <div class="book-cover">
-        <svg class="book-ic" aria-hidden="true"><use href="#i-clock"/></svg>
-        <button class="btn book-open" type="button"${ok ? '' : ' disabled'}>${tx(b.button)} ${arr}</button>
-        <p class="book-note">${ok ? `${tx(b.note)} ` : esc(url)}</p>
+        <svg class="book-ic" aria-hidden="true"><use href="#i-clock"/></svg>${ok ? `
+        <button class="btn book-open" type="button">${tx(b.button)} ${arr}</button>
+        <p class="book-note">${tx(b.note)}</p>` : `
+        <p class="book-soon">${ty(b.soon || 'Rezervační systém pro vás připravujeme')}</p>${has(b.soon_note) ? `
+        <p class="book-note">${ty(b.soon_note)}</p>` : ''}${ctx.blocks.some((x) => x.type === 'contact') ? `
+        <a class="btn" href="#${esc((ctx.blocks.find((x) => x.type === 'contact') || {}).anchor || 'kontakt')}">Napsat nám ${arr}</a>` : ''}`}
       </div>
     </div>
     ${ok ? `<p class="book-alt"><a href="${esc(url)}" target="_blank" rel="noopener">${tx(b.link_text)} ${arr}</a></p>` : ''}

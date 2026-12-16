@@ -251,7 +251,9 @@ collections:
                   - { label: "Štítek nad nadpisem", name: eyebrow, widget: object, summary: "{{fields.text}}", fields: *opt }
                   - { label: "Nadpis", name: title, widget: object, summary: "{{fields.text}}", fields: *text }
                   - { label: "Odstavec", name: lead, widget: object, summary: "{{fields.text}}", fields: *optpara }
-                  - { label: "Adresa kalendáře Reservio", name: booking_url, widget: string, hint: "V Reserviu: Nastavení → Online rezervace → Získat rezervace → Získat iframe. Zkopírujte adresu z atributu src=\"…\" (začíná https://). Dokud je tu text v [hranatých závorkách], tlačítko je neaktivní." }
+                  - { label: "Adresa kalendáře Reservio", name: booking_url, widget: string, required: false, hint: "V Reserviu: Nastavení → Online rezervace → Získat rezervace → Získat iframe. Zkopírujte adresu z atributu src=\"…\" (začíná https://). Dokud je pole prázdné, místo kalendáře se zobrazí oznámení níže." }
+                  - { label: "Oznámení, dokud není kalendář (velkým písmem)", name: soon, widget: string, required: false }
+                  - { label: "Text pod oznámením", name: soon_note, widget: string, required: false }
                   - { label: "Štítek „Vybrané členství“ (souhrn tarifu z ceníku nad kalendářem)", name: chosen_label, widget: object, summary: "{{fields.text}}", fields: *opt }
                   - { label: "Odkaz zpět do ceníku", name: edit_link, widget: object, summary: "{{fields.text}}", fields: *opt }
                   - { label: "Tlačítko", name: button, widget: object, summary: "{{fields.text}}", fields: *text }

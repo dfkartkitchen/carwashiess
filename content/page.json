@@ -214,7 +214,7 @@
       "lead": {
         "text": "Zvolte službu a čas, který vám vyhovuje. Přijedeme za vámi a o auto se postaráme."
       },
-      "booking_url": "[adresa rezervační stránky Reservio]",
+      "booking_url": "",
       "button": {
         "text": "Zobrazit volné termíny"
       },
@@ -229,7 +229,9 @@
       },
       "edit_link": {
         "text": "Změnit tarif"
-      }
+      },
+      "soon": "Rezervační systém pro vás připravujeme",
+      "soon_note": "Do té doby nám napište nebo zavolejte, termín domluvíme."
     },
     {
       "type": "features",
