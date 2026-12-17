@@ -441,12 +441,11 @@ label small{font-size:13px}
 /* služby s videem na mobilu: štítek, nadpis, odstavec i okna služeb na střed
    (odstavec ne do bloku: v úzkém sloupci by vznikl rozpal, velké mezery mezi slovy) */
 @media (max-width:700px){
-  .svc-head{text-align:center}
-  .svc-head .title{margin-inline:auto}
-  .svc-head .lede{text-align:center;margin-inline:auto;max-width:none;text-wrap:pretty}
-  /* širší a kompaktnější blok: méně řádků, nadpis na 3 řádky i na velkých iPhonech */
-  .svc-head{gap:12px}
-  .svc-head .title{font-size:clamp(21px,5.6vw,26px);font-stretch:112%;line-height:1.18;max-width:none}
+  /* blok zarovnaný vlevo (ne do bloku: v úzkém sloupci by vznikly velké mezery mezi slovy), nadpis na 3 řádky */
+  .svc-head{text-align:left;gap:12px}
+  .svc-head .title{margin-inline:0}
+  .svc-head .lede{text-align:left;margin-inline:0;max-width:none;text-wrap:pretty}
+  .svc-head .title{font-size:clamp(17px,4.75vw,22px);font-stretch:108%;line-height:1.2;max-width:none;text-wrap:balance}
   .svc-head .lede{font-size:clamp(14.5px,3.9vw,16px);line-height:1.55}
   .svc-scroll .svc{text-align:center}
   .svc-scroll .svc .svc-ic{margin-inline:auto}
