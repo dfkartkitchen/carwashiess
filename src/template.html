@@ -443,7 +443,11 @@ label small{font-size:13px}
 @media (max-width:700px){
   .svc-head{text-align:center}
   .svc-head .title{margin-inline:auto}
-  .svc-head .lede{text-align:center;margin-inline:auto;max-width:34ch}
+  .svc-head .lede{text-align:center;margin-inline:auto;max-width:none;text-wrap:pretty}
+  /* širší a kompaktnější blok: méně řádků, nadpis na 3 řádky i na velkých iPhonech */
+  .svc-head{gap:12px}
+  .svc-head .title{font-size:clamp(21px,5.6vw,26px);font-stretch:112%;line-height:1.18;max-width:none}
+  .svc-head .lede{font-size:clamp(14.5px,3.9vw,16px);line-height:1.55}
   .svc-scroll .svc{text-align:center}
   .svc-scroll .svc .svc-ic{margin-inline:auto}
 }
@@ -688,7 +692,8 @@ footer .credit:hover{opacity:1;color:var(--mist)}
   const buffering = on => stage.classList.toggle('buffering', on);
   // video je celé stažené (pak se už nezasekne kvůli síti)
   let blobReady = false;
-  const full = () => { if (blobReady && v.readyState >= 3) return true; try { const b = v.buffered; return v.duration > 0 && b.length && b.end(b.length - 1) >= v.duration - 0.15; } catch(e){ return false; } };
+  const full = () => { if (blobReady) return true;   // celé video v paměti stačí (Safari na iPhonu bez přehrání nenačítá dopředu, readyState zůstává nízký)
+    try { const b = v.buffered; return v.duration > 0 && b.length && b.end(b.length - 1) >= v.duration - 0.15; } catch(e){ return false; } };
   let heroReady = false;
   const markReady = () => { if (heroReady) return; heroReady = true; document.documentElement.dataset.heroReady = '1'; document.dispatchEvent(new Event('heroready')); setTimeout(makeStills, 300); };
   ['progress', 'canplaythrough', 'loadeddata'].forEach(ev => v.addEventListener(ev, () => { if (full()) markReady(); }));
@@ -748,6 +753,7 @@ footer .credit:hover{opacity:1;color:var(--mist)}
       // přepnout na data z paměti, když se nepřehrává (nebo když úvod čeká na stažení)
       if ((state === 'idle' || (state === 'playing' && gate)) && !fb){ v.preload = 'auto'; v.src = blobUrl; v.load(); blobReady = true; }
       else if (state === 'done'){ blobReady = true; }
+      if (blobReady) markReady();
     }).catch(e => { fetching = false; dbg('stažení videa selhalo: ' + e); markReady();   // ticket nečeká zbytečně, přehraje se záloha
       if (!v.getAttribute('src')){ v.src = src; v.load(); } });
   }
